@@ -17,14 +17,14 @@ body{background:var(--sabbia);color:var(--testo);font:16px/1.5 -apple-system,Bli
 .logo small{display:block;font-size:11px;color:var(--salvia);letter-spacing:.14em;margin-top:3px}
 .testa a,.agg{color:var(--salvia2);font:inherit;font-weight:600;text-decoration:none;border:1.5px solid var(--bordo);background:#fff;border-radius:12px;padding:10px 14px;white-space:nowrap;cursor:pointer}
 .azioni{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:4px 2px 0}
-.numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px}
-.num{font:inherit;color:var(--testo);background:#fff;border:2px solid transparent;border-radius:16px;padding:14px 12px;text-align:center;box-shadow:0 8px 26px rgba(107,123,102,.10);cursor:pointer}
+.numeri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.num{font:inherit;color:var(--testo);background:#fff;border:2px solid transparent;border-radius:16px;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;box-shadow:0 8px 26px rgba(107,123,102,.10);cursor:pointer}
 .num:hover{border-color:var(--bordo)}
 .num[aria-selected="true"]{background:var(--salvia);border-color:var(--salvia);color:#fff}
 .num[aria-selected="true"] span{color:#fff}
 .num:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
 .num b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
-.num span{font-size:13px;color:var(--tenue)}
+.num span{font-size:13px;line-height:1.3;color:var(--tenue)}
 .schede{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
 .tab{font:inherit;font-weight:600;color:var(--tenue);background:transparent;border:1.5px solid var(--bordo);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:44px}
 .tab[aria-selected="true"]{background:var(--salvia);border-color:var(--salvia);color:#fff}
@@ -41,6 +41,9 @@ a.voce:hover{border-color:var(--salvia)}
 .badge{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:#eaf0f8;color:#2f5687;border:1px solid #c3d3e8}
 .badge.ok{background:var(--okbg);color:var(--ok);border-color:#bfe0b8}
 .badge.avv{background:var(--avvbg);color:var(--avv);border-color:#ecd49a}
+.voce h3 a.nome{color:inherit;text-decoration:none}
+.voce h3 a.nome:hover{text-decoration:underline}
+.badge.senza{background:#f0ebf7;color:#5d4a86;border-color:#d6cbe8}
 .badge.neutro{background:#f1eee8;color:var(--tenue);border-color:var(--bordo)}
 .voce .azioni2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
 .mini{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;height:46px;padding:0 6px;border:1.5px solid var(--bordo);border-radius:12px;background:#fff;color:var(--salvia2);font:inherit;font-size:14px;font-weight:650;line-height:1;white-space:nowrap;overflow:hidden;cursor:pointer;text-decoration:none}
@@ -91,7 +94,6 @@ table.op th:first-child,table.op td:first-child{text-align:left}
   <div id="pagina" class="nascosto">
     <div class="numeri" role="tablist">
       <button class="num" role="tab" id="tAperte" aria-selected="true" type="button"><b id="nAperte">0</b><span>da lavorare</span></button>
-      <button class="num" role="tab" id="tClic" aria-selected="false" type="button"><b id="nClic">0</b><span>da lavorare, senza motivo</span></button>
       <button class="num" role="tab" id="tFatte" aria-selected="false" type="button"><b id="nFatte">0</b><span>fatte</span></button>
     </div>
     <input id="cerca" type="search" placeholder="Cerca per nome o numero di preventivo" aria-label="Cerca per nome o numero di preventivo" autocomplete="off">
@@ -111,15 +113,13 @@ function el(tag, cls, testo){ var e = document.createElement(tag); if (cls) e.cl
 function corta(iso){ if (!iso) return ""; var p = iso.split("-"); return p[2] + "/" + p[1]; }
 function mostraErrore(t){ $("attesa").classList.add("nascosto"); $("pagina").classList.add("nascosto"); $("erroreTesto").textContent = t; $("errore").classList.remove("nascosto"); }
 
-// "solo clic" = ha aperto la pagina ma non ha detto il motivo: non c'è niente da lavorare finché non risponde.
+// Senza motivo: sta fra quelle da lavorare con il suo badge, basta annullare i reminder (Ale, 06/12/2026).
 function gruppo(r){
-  if (r.st.chiusa) return "fatte";
-  if (!r.m) return "clic";
-  return "aperte";
+  return r.st.chiusa ? "fatte" : "aperte";
 }
 
 function disegna(){
-  var per = {aperte: [], fatte: [], clic: []};
+  var per = {aperte: [], fatte: []};
   var f = ($("cerca").value || "").trim().toLowerCase();
   RIGHE.forEach(function(r){
     if (r.st.eliminata) return;
@@ -129,25 +129,27 @@ function disegna(){
   });
   $("nAperte").textContent = per.aperte.length;
   $("nFatte").textContent = per.fatte.length;
-  $("nClic").textContent = per.clic.length;
-  [["tAperte", "aperte"], ["tFatte", "fatte"], ["tClic", "clic"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
+  [["tAperte", "aperte"], ["tFatte", "fatte"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
 
   var lista = $("lista"); lista.textContent = "";
   var righe = per[VISTA];
   if (!righe.length){
-    var testi = {aperte: "Niente da lavorare: tutte le rinunce sono state gestite.", fatte: "Ancora nessuna rinuncia chiusa.", clic: "Nessuna rinuncia senza motivo da lavorare."};
+    var testi = {aperte: "Niente da lavorare: tutte le rinunce sono state gestite.", fatte: "Ancora nessuna rinuncia chiusa."};
     var v = el("div", "vuoto", f ? "Nessuna rinuncia trovata qui. Guarda i numeri in alto: può essere in un'altra scheda." : testi[VISTA]); v.style.gridColumn = "1 / -1"; lista.appendChild(v); return;
   }
   righe.forEach(function(r){
     var a = el("div", "voce");
     var link = r.k ? "scheda.html?r=" + encodeURIComponent(r.r) + "&k=" + encodeURIComponent(r.k) : "";
     var su = el("div", "su");
-    su.appendChild(el("h3", "", ((r.n + " " + r.cg).trim()) || "Cliente senza nome"));
+    var nome = ((r.n + " " + r.cg).trim()) || "Cliente senza nome";
+    var h = el("h3", "");
+    if (link) { var ln = el("a", "nome", nome); ln.href = link; h.appendChild(ln); } else h.textContent = nome;
+    su.appendChild(h);
     su.appendChild(el("span", "q", (r.quando || "").slice(0, 10)));
     a.appendChild(su);
     a.appendChild(el("div", "sub", "Preventivo " + (r.c || "senza codice") + (r.a ? ", " + corta(r.a) + " - " + corta(r.p) : "")));
     var et = el("div", "etichette");
-    et.appendChild(el("span", "badge" + (r.m ? "" : " neutro"), r.m || "Motivo non indicato"));
+    et.appendChild(el("span", "badge" + (r.m ? "" : " senza"), r.m || "Senza motivo"));
     if (r.b) et.appendChild(el("span", "badge neutro", "Budget " + r.b));
     a.appendChild(et);
     if (r.no) a.appendChild(el("div", "notaop", "Nota: " + r.no));
@@ -199,7 +201,6 @@ function carica(){
 
 $("tAperte").addEventListener("click", function(){ VISTA = "aperte"; disegna(); });
 $("tFatte").addEventListener("click", function(){ VISTA = "fatte"; disegna(); });
-$("tClic").addEventListener("click", function(){ VISTA = "clic"; disegna(); });
 try { var cl = localStorage.getItem("chiLavora"); if (cl === "Jessica" || cl === "Alessandro") $("chiLavora").value = cl; } catch (e) {}
 $("aggiorna").addEventListener("click", carica);
 $("cerca").addEventListener("input", disegna);
