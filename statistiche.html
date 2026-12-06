@@ -11,6 +11,16 @@
 body{margin:0;background:var(--sabbia);color:var(--testo);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:0 14px 50px}
 .wrap{max-width:980px;margin:0 auto}
 header{padding:22px 0 8px}
+.capo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nav{color:var(--salvia);font-weight:600;text-decoration:none;border:1.5px solid var(--bordo);background:#fff;border-radius:12px;padding:10px 14px;white-space:nowrap}
+table.op{width:100%;border-collapse:collapse;font-size:15px}
+table.op th,table.op td{text-align:right;padding:9px 8px;border-bottom:1px solid #f1e9dc;font-variant-numeric:tabular-nums}
+table.op th{font-size:13px;color:var(--tenue);font-weight:600}
+table.op th:first-child,table.op td:first-child{text-align:left;padding-left:0}
+.opgr{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.opc{border:1.5px solid var(--bordo);border-radius:14px;padding:12px 14px}
+.opc h3{margin:0 0 4px;font-size:16px}
+.opc table.op tr:last-child td{border-bottom:0;font-weight:650}
 header .m{font-size:28px;font-weight:300;color:var(--salvia);line-height:1.1}
 header h1{font-size:20px;margin:6px 0 2px}
 header p{margin:0;color:var(--tenue);font-size:14px}
@@ -47,7 +57,7 @@ header p{margin:0;color:var(--tenue);font-size:14px}
 <body>
 <div class="wrap">
 <header>
-  <div class="m">Meridiana</div>
+  <div class="capo"><div class="m">Meridiana</div><a id="vaiPannello" class="nav" href="#" hidden>&larr; Rinunce da lavorare</a></div>
   <h1>Preventivi non confermati</h1>
   <p>Chi ha premuto "non desidero confermare il preventivo" e perché. Nessun dato dei clienti. <span id="agg"></span></p>
 </header>
@@ -66,8 +76,9 @@ header p{margin:0;color:var(--tenue);font-size:14px}
   <div class="griglia" id="kpi"></div>
   <div class="due">
     <div class="card"><h2>Perché non confermano</h2><div class="torta"><div id="torta"></div><ul class="leg" id="leg"></ul></div></div>
-    <div class="card"><h2>Cosa è successo dopo</h2><div id="esiti"></div><p class="nota">Lo scrivono gli agenti nella colonna "Lavorazione" del foglio quando lavorano la riga.</p></div>
+    <div class="card"><h2>Cosa è successo dopo</h2><div id="esiti"></div><p class="nota">Viene segnato da scheda e pannello (o dagli agenti) nella colonna "Lavorazione" del foglio.</p></div>
   </div>
+  <div class="card"><h2>Operatori</h2><div id="operatori"></div><p class="nota">Conta il lavoro segnato da scheda o pannello nel periodo scelto. Il tempo di risposta va dalla risposta del cliente al primo segno dell'operatore ed è misurato dal 06/12/2026.</p></div>
   <div class="card"><h2>Per settimana di soggiorno del preventivo rifiutato</h2><div id="sett"></div><p class="nota">Settimana 1 = dal 22/05/2027. Ogni barra è divisa per motivo, con gli stessi colori della torta.</p></div>
   <div class="due">
     <div class="card"><h2>Budget indicato (motivo prezzo)</h2><div id="budget"></div></div>
@@ -80,7 +91,7 @@ header p{margin:0;color:var(--tenue);font-size:14px}
 <script>
 var MOTORE = "https://script.google.com/macros/s/AKfycbwpf06WKj5uA_cGpVYQrpWY1qTzKflr8j6Uv9x-wndwry01Z4l0rOfj8HCXgkjdwSYe/exec";
 var M = [["prezzo", "Prezzo troppo alto", "#e95770"], ["camera", "Non c'era la camera", "#5d7058"], ["zona", "Altra zona o altro hotel", "#3f7fb5"], ["idea", "Ho cambiato programmi", "#e0a526"], ["", "Solo clic, nessun motivo", "#b9ad9b"]];
-var righe = [], giorni = 7;
+var righe = [], eventi = [], giorni = 7;
 function $(id){ return document.getElementById(id); }
 function iso(d){ function z(x){ return (x < 10 ? "0" : "") + x; } return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()); }
 function el(tag, cls, testo){ var e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
@@ -105,6 +116,31 @@ function disegna(){
   var dal = $("dal").value, al = $("al").value;
   var dati = righe.filter(function(r){ return (!dal || r.d >= dal) && (!al || r.d <= al); });
   var n = dati.length;
+  // operatori: segni messi nel periodo scelto
+  (function(){
+    var box = $("operatori"); box.textContent = "";
+    var op = {};
+    eventi.forEach(function(e){
+      if ((dal && e.d < dal) || (al && e.d > al)) return;
+      var o = op[e.o] || (op[e.o] = {rem: 0, prop: 0, ness: 0, ore: [], righe: {}});
+      o[e.t]++; o.righe[e.r] = 1; if (e.h >= 0) o.ore.push(e.h);
+    });
+    var nomi = Object.keys(op).sort();
+    if (!nomi.length) { vuoto(box, "Nessun lavoro segnato in questo periodo."); return; }
+    var gr = el("div", "opgr");
+    nomi.forEach(function(nm){
+      var o = op[nm];
+      var media = o.ore.length ? o.ore.reduce(function(a, b){ return a + b; }, 0) / o.ore.length : -1;
+      var tempo = media < 0 ? "non misurato" : (media < 1 ? Math.round(media * 60) + " min" : (media < 48 ? media.toFixed(1).replace(".", ",") + " ore" : Math.round(media / 24) + " giorni"));
+      var c = el("div", "opc"); c.appendChild(el("h3", "", nm));
+      var tb = el("table", "op");
+      [["Rinunce lavorate", Object.keys(o.righe).length], ["Reminder annullati", o.rem], ["Altre proposte fatte", o.prop], ["Nessuna soluzione", o.ness], ["Tempo medio di risposta", tempo]].forEach(function(x){
+        var tr = el("tr"); tr.appendChild(el("td", "", x[0])); tr.appendChild(el("td", "", String(x[1]))); tb.appendChild(tr);
+      });
+      c.appendChild(tb); gr.appendChild(c);
+    });
+    box.appendChild(gr);
+  })();
   function conta(f){ return dati.filter(f).length; }
   var conMotivo = conta(function(r){ return r.m; });
   var altre = conta(function(r){ return r.f.indexOf("Si") === 0 || r.b > 0; });
@@ -201,7 +237,8 @@ else {
     .then(function(r){ return r.json(); })
     .then(function(j){
       if (!j || !j.ok) { $("stato").textContent = "Il link non è valido."; return; }
-      righe = j.righe || [];
+      righe = j.righe || []; eventi = j.operatori || [];
+      if (j.pannello) { $("vaiPannello").href = j.pannello; $("vaiPannello").hidden = false; }
       $("stato").hidden = true; $("corpo").hidden = false;
       $("agg").textContent = "Dati aggiornati adesso (" + righe.length + " in tutto).";
       imposta(7);

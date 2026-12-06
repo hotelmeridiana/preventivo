@@ -16,7 +16,7 @@ body{background:var(--sabbia);color:var(--testo);font:16px/1.5 -apple-system,Bli
 .logo{font-size:26px;font-weight:300;color:var(--verde);letter-spacing:.02em;line-height:1.1}
 .logo small{display:block;font-size:11px;color:var(--salvia);letter-spacing:.14em;margin-top:3px}
 .testa a,.agg{color:var(--salvia2);font:inherit;font-weight:600;text-decoration:none;border:1.5px solid var(--bordo);background:#fff;border-radius:12px;padding:10px 14px;white-space:nowrap;cursor:pointer}
-.azioni{display:flex;gap:8px;flex-wrap:wrap}
+.azioni{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:4px 2px 0}
 .numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
 .num{background:#fff;border-radius:16px;padding:14px 12px;text-align:center;box-shadow:0 8px 26px rgba(107,123,102,.10)}
 .num b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -74,11 +74,11 @@ table.op th:first-child,table.op td:first-child{text-align:left}
 <div class="wrap">
   <div class="testa">
     <div class="logo">Meridiana<small>RINUNCE AI PREVENTIVI</small></div>
-    <div class="azioni">
-      <label class="chi">Chi lavora <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select></label>
-      <button class="agg" id="aggiorna" type="button">Aggiorna</button>
-      <a id="vaiStat" class="nascosto" href="#">Statistiche</a>
-    </div>
+    <a id="vaiStat" class="nascosto" href="#">Statistiche e operatori</a>
+  </div>
+  <div class="azioni">
+    <label class="chi">Chi lavora <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select></label>
+    <button class="agg" id="aggiorna" type="button">Aggiorna</button>
   </div>
 
   <div id="attesa" class="card" style="margin-top:10px"><span class="gira"></span>Carico le rinunce</div>
@@ -94,7 +94,6 @@ table.op th:first-child,table.op td:first-child{text-align:left}
       <button class="tab" role="tab" id="tAperte" aria-selected="true" type="button">Da lavorare</button>
       <button class="tab" role="tab" id="tFatte" aria-selected="false" type="button">Fatte</button>
       <button class="tab" role="tab" id="tClic" aria-selected="false" type="button">Solo clic</button>
-      <button class="tab" role="tab" id="tOp" aria-selected="false" type="button">Operatori</button>
     </div>
     <input id="cerca" type="search" placeholder="Cerca per nome o numero di preventivo" aria-label="Cerca per nome o numero di preventivo" autocomplete="off">
     <div class="legenda" id="legenda"><span class="l1">da fare (tocca quando è fatto)</span><span class="l2">da fare, in attesa da più di 24 ore</span><span class="l3">fatto</span></div>
@@ -123,7 +122,6 @@ function gruppo(r){
 function disegna(){
   var per = {aperte: [], fatte: [], clic: []};
   var f = ($("cerca").value || "").trim().toLowerCase();
-  $("cerca").classList.toggle("nascosto", VISTA === "op"); $("legenda").classList.toggle("nascosto", VISTA === "op");
   RIGHE.forEach(function(r){
     if (r.st.eliminata) return;
     // con una ricerca scritta si guardano tutte le rinunce, in qualunque scheda stiano
@@ -133,10 +131,9 @@ function disegna(){
   $("nAperte").textContent = per.aperte.length;
   $("nFatte").textContent = per.fatte.length;
   $("nClic").textContent = per.clic.length;
-  [["tAperte", "aperte"], ["tFatte", "fatte"], ["tClic", "clic"], ["tOp", "op"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
+  [["tAperte", "aperte"], ["tFatte", "fatte"], ["tClic", "clic"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
 
   var lista = $("lista"); lista.textContent = "";
-  if (VISTA === "op") { disegnaOperatori(lista); return; }
   var righe = per[VISTA];
   if (!righe.length){
     var testi = {aperte: "Niente da lavorare: tutte le rinunce sono state gestite.", fatte: "Ancora nessuna rinuncia chiusa.", clic: "Nessuno ha solo cliccato senza rispondere."};
@@ -185,48 +182,6 @@ function rapido(testo, azione, r, tardi){
   return b;
 }
 
-// Statistiche per operatore, lette dai segni messi con scheda e pannello ("... 06/12/2026 10:15 (Jessica, scheda)").
-function disegnaOperatori(lista){
-  var op = {};
-  RIGHE.forEach(function(r){
-    var re = /(reminder annullati|inviata nuova proposta|nessuna soluzione|non proposto altro) (\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))? \(([^,()]+), scheda\)/g, m, primo = {};
-    while ((m = re.exec(r.lav || ""))){
-      var chi = m[7].trim(); if (chi === "Ale") chi = "Alessandro";
-      var o = op[chi] || (op[chi] = {rem: 0, prop: 0, ness: 0, ore: [], rinunce: {}});
-      if (m[1] === "reminder annullati") o.rem++; else if (m[1] === "inviata nuova proposta") o.prop++; else o.ness++;
-      o.rinunce[r.r] = 1;
-      // tempo di risposta: dalla risposta del cliente al primo segno di quell'operatore (solo se c'e' l'ora)
-      if (m[5] && r.q && !primo[chi]){
-        primo[chi] = 1;
-        var quando = new Date(m[4] + "-" + m[3] + "-" + m[2] + "T" + m[5] + ":" + m[6] + ":00");
-        var ore = (quando - romaComeLocale(r.q)) / 3600000;
-        if (ore >= 0) o.ore.push(ore);
-      }
-    }
-  });
-  var nomi = Object.keys(op).sort();
-  if (!nomi.length){ var v0 = el("div", "vuoto", "Ancora nessun lavoro segnato da scheda o pannello."); v0.style.gridColumn = "1 / -1"; lista.appendChild(v0); return; }
-  nomi.forEach(function(n){
-    var o = op[n];
-    var media = o.ore.length ? o.ore.reduce(function(a, b){ return a + b; }, 0) / o.ore.length : -1;
-    var tempo = media < 0 ? "non ancora misurato" : (media < 1 ? Math.round(media * 60) + " min" : (media < 48 ? media.toFixed(1).replace(".", ",") + " ore" : Math.round(media / 24) + " giorni"));
-    var v = el("div", "voce"); v.appendChild(el("h3", "", n));
-    var t = el("table", "op");
-    [["Rinunce lavorate", Object.keys(o.rinunce).length], ["Reminder annullati", o.rem], ["Altre proposte fatte", o.prop], ["Nessuna soluzione", o.ness], ["Tempo medio di risposta", tempo]].forEach(function(x){
-      var tr = el("tr"); tr.appendChild(el("td", "", x[0])); tr.appendChild(el("td", "", String(x[1]))); t.appendChild(tr);
-    });
-    v.appendChild(t); lista.appendChild(v);
-  });
-  var c = el("div"); c.style.gridColumn = "1 / -1";
-  c.appendChild(el("p", "piccolo", "Conta solo il lavoro segnato da scheda o pannello. Il tempo di risposta va dalla risposta del cliente al primo segno dell'operatore ed è misurato dal 06/12/2026, da quando si salva anche l'ora."));
-  lista.appendChild(c);
-}
-// L'istante della risposta del cliente, riportato all'ora italiana letta come ora locale (per confrontarlo con l'ora scritta nel foglio).
-function romaComeLocale(iso){
-  var p = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"}).format(new Date(iso));
-  return new Date(p.replace(" ", "T"));
-}
-
 function carica(){
   $("aggiorna").disabled = true;
   fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "pannello", k: K}), credentials: "omit", redirect: "follow"})
@@ -246,7 +201,6 @@ function carica(){
 $("tAperte").addEventListener("click", function(){ VISTA = "aperte"; disegna(); });
 $("tFatte").addEventListener("click", function(){ VISTA = "fatte"; disegna(); });
 $("tClic").addEventListener("click", function(){ VISTA = "clic"; disegna(); });
-$("tOp").addEventListener("click", function(){ VISTA = "op"; disegna(); });
 try { var cl = localStorage.getItem("chiLavora"); if (cl === "Jessica" || cl === "Alessandro") $("chiLavora").value = cl; } catch (e) {}
 $("aggiorna").addEventListener("click", carica);
 $("cerca").addEventListener("input", disegna);
