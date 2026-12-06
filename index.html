@@ -34,6 +34,7 @@ p{margin:0 0 14px}
 .due>div{flex:1;min-width:0}
 label{display:block;font-weight:600;margin:18px 0 8px}
 label.piccola{font-weight:400;font-size:14px;color:var(--tenue);margin:0 0 4px}
+.euro{position:relative}.euro input{padding-right:44px}.euro span{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--tenue);font-weight:600;pointer-events:none}
 input{width:100%;padding:14px;border:1.5px solid var(--bordo);border-radius:14px;font:inherit;background:#fdfbf8;color:var(--testo);-webkit-appearance:none;min-height:54px}
 input:focus{outline:none;border-color:var(--salvia);background:#fff}
 .periodo{background:#f8f4ee;border-radius:16px;padding:2px 14px 14px;margin-top:12px}
@@ -117,7 +118,7 @@ textarea:focus{outline:none;border-color:var(--salvia);background:#fff}
     <h1>Grazie, è utile saperlo.</h1>
     <p class="sub">Con due informazioni possiamo guardare se esiste una soluzione più adatta.</p>
     <label for="budget">Quanto pensavi di spendere per il soggiorno?</label>
-    <input id="budget" type="text" inputmode="numeric" placeholder="es. 1500 euro">
+    <div class="euro"><input id="budget" type="text" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="es. 1.500"><span>€</span></div>
     <label id="tipilab">Quale camera ti interesserebbe?</label>
     <p class="nota" id="tipinota">Puoi sceglierne più di una.</p>
     <div class="tipi" id="tipi"></div>
@@ -182,7 +183,7 @@ var T = EN ? {
   m_prezzo: "The price is too high", m_camera: "The room I wanted was not available",
   m_zona: "I prefer another area or another hotel", m_idea: "My plans have changed",
   utile: "Thank you, that helps.", due: "With two details we can check whether there is a better option for you.",
-  budget: "How much were you planning to spend for the stay?", budget_es: "e.g. 1500 euro",
+  budget: "How much were you planning to spend for the stay?", budget_es: "e.g. 1.500",
   quale: "Which room were you looking for?", quale_es: "e.g. suite, connecting rooms, balcony",
   fless: "Are your dates flexible?", si: "Yes, other dates too", no: "No, only those",
   periodo: "When could you come?", dal: "From", al: "To", invia: "Send",
@@ -406,7 +407,7 @@ if (EN) {
     var flex = card.getAttribute("data-flex") || "";
     var d = {motivo: da, flessibili: flex, completo: true};
     if (flex === "Si") { var pe = leggiPeriodo(card); if (pe.dal) { d.dal = pe.dal; d.al = pe.al; d.note = pe.note; } }
-    if (da === "prezzo") { d.budget = document.getElementById("budget").value; var tp = TIPI.filter(function(t){ return tipiScelti[t[0]]; }).map(function(t){ return t[0]; }).join(", "); if (tp) d.camera = tp; }
+    if (da === "prezzo") { var bv = document.getElementById("budget").value.replace(/\D/g, ""); if (bv) d.budget = String(Number(bv)).replace(/\B(?=(\d{3})+$)/g, ".") + " €"; var tp = TIPI.filter(function(t){ return tipiScelti[t[0]]; }).map(function(t){ return t[0]; }).join(", "); if (tp) d.camera = tp; }
     if (da === "camera") d.camera = document.getElementById("quale").value;
     manda(d);
     if (flex === "Si" || d.budget || d.camera) {
@@ -414,6 +415,12 @@ if (EN) {
     }
     mostra("fine");
   });
+});
+
+// Budget: solo cifre, con il punto delle migliaia messo da solo (1500 -> 1.500). Il simbolo dell'euro sta fisso nel campo.
+document.getElementById("budget").addEventListener("input", function(){
+  var c = this.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 5);
+  this.value = c.replace(/\B(?=(\d{3})+$)/g, ".");
 });
 </script>
 </body>

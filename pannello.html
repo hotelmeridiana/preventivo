@@ -38,6 +38,20 @@ a.voce:hover{border-color:var(--salvia)}
 .badge.ok{background:var(--okbg);color:var(--ok);border-color:#bfe0b8}
 .badge.avv{background:var(--avvbg);color:var(--avv);border-color:#ecd49a}
 .badge.neutro{background:#f1eee8;color:var(--tenue);border-color:var(--bordo)}
+.voce .azioni2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.mini{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 6px;border:1.5px solid var(--salvia);border-radius:12px;background:#fff;color:var(--salvia2);font:inherit;font-size:14px;font-weight:650;line-height:1.2;cursor:pointer;text-decoration:none}
+.mini.pieno{background:var(--salvia);color:#fff}
+.mini:disabled{opacity:.5;cursor:default}
+.mini.fatto,.mini.fatto:disabled{border-color:#bfe0b8;background:var(--okbg);color:var(--ok);cursor:default;opacity:1}
+.mini:focus-visible,select:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
+.chi{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tenue)}
+.chi select{font:inherit;color:var(--testo);min-height:44px;padding:6px 10px;border:1.5px solid var(--bordo);border-radius:12px;background:#fff}
+table.op{width:100%;border-collapse:collapse;font-size:15px}
+table.op{margin-top:8px}
+table.op th,table.op td{text-align:right;padding:8px 0;border-bottom:1px solid #f1e9dc;font-variant-numeric:tabular-nums}
+table.op th{font-size:13px;color:var(--tenue);font-weight:600}
+table.op th:first-child,table.op td:first-child{text-align:left}
+.scorri{overflow-x:auto}
 .vuoto,.card{background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 8px 26px rgba(107,123,102,.10)}
 .vuoto{color:var(--tenue);text-align:center}
 .errore{background:var(--nobg);color:var(--no);border-radius:12px;padding:12px 14px}
@@ -53,6 +67,7 @@ a.voce:hover{border-color:var(--salvia)}
   <div class="testa">
     <div class="logo">Meridiana<small>RINUNCE AI PREVENTIVI</small></div>
     <div class="azioni">
+      <label class="chi">Chi lavora <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select></label>
       <button class="agg" id="aggiorna" type="button">Aggiorna</button>
       <a id="vaiStat" class="nascosto" href="#">Statistiche</a>
     </div>
@@ -71,6 +86,7 @@ a.voce:hover{border-color:var(--salvia)}
       <button class="tab" role="tab" id="tAperte" aria-selected="true" type="button">Da lavorare</button>
       <button class="tab" role="tab" id="tFatte" aria-selected="false" type="button">Fatte</button>
       <button class="tab" role="tab" id="tClic" aria-selected="false" type="button">Solo clic</button>
+      <button class="tab" role="tab" id="tOp" aria-selected="false" type="button">Operatori</button>
     </div>
     <div class="lista" id="lista"></div>
     <p class="piccolo" id="agg"></p>
@@ -100,17 +116,18 @@ function disegna(){
   $("nAperte").textContent = per.aperte.length;
   $("nFatte").textContent = per.fatte.length;
   $("nClic").textContent = per.clic.length;
-  [["tAperte", "aperte"], ["tFatte", "fatte"], ["tClic", "clic"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
+  [["tAperte", "aperte"], ["tFatte", "fatte"], ["tClic", "clic"], ["tOp", "op"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
 
   var lista = $("lista"); lista.textContent = "";
+  if (VISTA === "op") { disegnaOperatori(lista); return; }
   var righe = per[VISTA];
   if (!righe.length){
     var testi = {aperte: "Niente da lavorare: tutte le rinunce sono state gestite.", fatte: "Ancora nessuna rinuncia chiusa.", clic: "Nessuno ha solo cliccato senza rispondere."};
     var v = el("div", "vuoto", testi[VISTA]); v.style.gridColumn = "1 / -1"; lista.appendChild(v); return;
   }
   righe.forEach(function(r){
-    var a = el(r.k ? "a" : "div", "voce");
-    if (r.k) a.href = "scheda.html?r=" + encodeURIComponent(r.r) + "&k=" + encodeURIComponent(r.k);
+    var a = el("div", "voce");
+    var link = r.k ? "scheda.html?r=" + encodeURIComponent(r.r) + "&k=" + encodeURIComponent(r.k) : "";
     var su = el("div", "su");
     su.appendChild(el("h3", "", ((r.n + " " + r.cg).trim()) || "Cliente senza nome"));
     su.appendChild(el("span", "q", (r.quando || "").slice(0, 10)));
@@ -122,13 +139,77 @@ function disegna(){
     if (r.m){
       et.appendChild(el("span", "badge " + (r.st.reminder ? "ok" : "avv"), r.st.reminder ? "Reminder annullati" : "Reminder da annullare"));
       if (r.st.serveProposta){
-        var nomi = {inviata: "Proposta inviata", nessuna: "Nessuna soluzione", nonproposto: "Non proposto altro"};
+        var nomi = {inviata: "Proposto altro", nessuna: "Nessuna soluzione", nonproposto: "Nessuna soluzione"};
         et.appendChild(el("span", "badge " + (r.st.esito ? "ok" : "avv"), r.st.esito ? nomi[r.st.esito] : "Proposta da fare"));
       }
     }
     a.appendChild(et);
+    if (r.k){
+      var az = el("div", "azioni2");
+      az.appendChild(r.st.reminder ? fatto("\u2713 Reminder") : rapido("Reminder annullati", "reminder", r, true));
+      if (r.st.serveProposta) az.appendChild(r.st.esito ? fatto("\u2713 " + (r.st.esito === "inviata" ? "Proposto altro" : "Nessuna soluzione")) : rapido("Sì, ho proposto altro", "inviata", r, false));
+      var ap = el("a", "mini", "Apri la richiesta"); ap.href = link; az.appendChild(ap);
+      a.appendChild(az);
+    }
     lista.appendChild(a);
   });
+}
+
+function fatto(t){ var b = el("button", "mini fatto", t); b.type = "button"; b.disabled = true; return b; }
+// Pulsanti rapidi: segnano il lavoro senza aprire la scheda.
+function rapido(testo, azione, r, pieno){
+  var b = el("button", "mini" + (pieno ? " pieno" : ""), testo); b.type = "button";
+  b.addEventListener("click", function(){
+    b.disabled = true; b.textContent = "Salvo...";
+    try { localStorage.setItem("chiLavora", $("chiLavora").value); } catch (e) {}
+    fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "lavora", r: r.r, k: r.k, azione: azione, chi: $("chiLavora").value}), credentials: "omit", redirect: "follow"})
+      .then(function(x){ return x.json(); })
+      .then(function(x){ if (!x || !x.ok) throw new Error("no"); r.st = x.stato; r.lav = x.lavorazione; disegna(); })
+      .catch(function(){ b.disabled = false; b.textContent = "Non salvato, riprova"; });
+  });
+  return b;
+}
+
+// Statistiche per operatore, lette dai segni messi con scheda e pannello ("... 06/12/2026 10:15 (Jessica, scheda)").
+function disegnaOperatori(lista){
+  var op = {};
+  RIGHE.forEach(function(r){
+    var re = /(reminder annullati|inviata nuova proposta|nessuna soluzione|non proposto altro) (\d{2})\/(\d{2})\/(\d{4})(?: (\d{2}):(\d{2}))? \(([^,()]+), scheda\)/g, m, primo = {};
+    while ((m = re.exec(r.lav || ""))){
+      var chi = m[7].trim(); if (chi === "Ale") chi = "Alessandro";
+      var o = op[chi] || (op[chi] = {rem: 0, prop: 0, ness: 0, ore: [], rinunce: {}});
+      if (m[1] === "reminder annullati") o.rem++; else if (m[1] === "inviata nuova proposta") o.prop++; else o.ness++;
+      o.rinunce[r.r] = 1;
+      // tempo di risposta: dalla risposta del cliente al primo segno di quell'operatore (solo se c'e' l'ora)
+      if (m[5] && r.q && !primo[chi]){
+        primo[chi] = 1;
+        var quando = new Date(m[4] + "-" + m[3] + "-" + m[2] + "T" + m[5] + ":" + m[6] + ":00");
+        var ore = (quando - romaComeLocale(r.q)) / 3600000;
+        if (ore >= 0) o.ore.push(ore);
+      }
+    }
+  });
+  var nomi = Object.keys(op).sort();
+  if (!nomi.length){ var v0 = el("div", "vuoto", "Ancora nessun lavoro segnato da scheda o pannello."); v0.style.gridColumn = "1 / -1"; lista.appendChild(v0); return; }
+  nomi.forEach(function(n){
+    var o = op[n];
+    var media = o.ore.length ? o.ore.reduce(function(a, b){ return a + b; }, 0) / o.ore.length : -1;
+    var tempo = media < 0 ? "non ancora misurato" : (media < 1 ? Math.round(media * 60) + " min" : (media < 48 ? media.toFixed(1).replace(".", ",") + " ore" : Math.round(media / 24) + " giorni"));
+    var v = el("div", "voce"); v.appendChild(el("h3", "", n));
+    var t = el("table", "op");
+    [["Rinunce lavorate", Object.keys(o.rinunce).length], ["Reminder annullati", o.rem], ["Altre proposte fatte", o.prop], ["Nessuna soluzione", o.ness], ["Tempo medio di risposta", tempo]].forEach(function(x){
+      var tr = el("tr"); tr.appendChild(el("td", "", x[0])); tr.appendChild(el("td", "", String(x[1]))); t.appendChild(tr);
+    });
+    v.appendChild(t); lista.appendChild(v);
+  });
+  var c = el("div"); c.style.gridColumn = "1 / -1";
+  c.appendChild(el("p", "piccolo", "Conta solo il lavoro segnato da scheda o pannello. Il tempo di risposta va dalla risposta del cliente al primo segno dell'operatore ed è misurato dal 06/12/2026, da quando si salva anche l'ora."));
+  lista.appendChild(c);
+}
+// L'istante della risposta del cliente, riportato all'ora italiana letta come ora locale (per confrontarlo con l'ora scritta nel foglio).
+function romaComeLocale(iso){
+  var p = new Intl.DateTimeFormat("sv-SE", {timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"}).format(new Date(iso));
+  return new Date(p.replace(" ", "T"));
 }
 
 function carica(){
@@ -140,7 +221,7 @@ function carica(){
       if (!x || !x.ok) { mostraErrore("Indirizzo non valido. Apri il pannello dal link della mail."); return; }
       RIGHE = x.righe || [];
       if (x.stat) { $("vaiStat").href = x.stat; $("vaiStat").classList.remove("nascosto"); }
-      $("agg").textContent = "Aggiornato alle " + new Date().toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"}) + ". Tocca una rinuncia per aprire la sua scheda.";
+      $("agg").textContent = "Aggiornato alle " + new Date().toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"}) + ". ";
       $("attesa").classList.add("nascosto"); $("errore").classList.add("nascosto"); $("pagina").classList.remove("nascosto");
       disegna();
     })
@@ -150,6 +231,8 @@ function carica(){
 $("tAperte").addEventListener("click", function(){ VISTA = "aperte"; disegna(); });
 $("tFatte").addEventListener("click", function(){ VISTA = "fatte"; disegna(); });
 $("tClic").addEventListener("click", function(){ VISTA = "clic"; disegna(); });
+$("tOp").addEventListener("click", function(){ VISTA = "op"; disegna(); });
+try { var cl = localStorage.getItem("chiLavora"); if (cl === "Jessica" || cl === "Alessandro") $("chiLavora").value = cl; } catch (e) {}
 $("aggiorna").addEventListener("click", carica);
 // Tornando indietro dalla scheda l'elenco si ricarica da solo, così lo stato è quello vero.
 window.addEventListener("pageshow", function(e){ if (e.persisted) carica(); });

@@ -44,7 +44,7 @@ button,select{font:inherit;color:var(--testo)}
 .btn:disabled{opacity:.55;cursor:wait}
 .btn:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
 .tre{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:520px){.tre{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:520px){.tre{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fatto{display:flex;align-items:flex-start;gap:10px;background:var(--okbg);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600}
 .fatto::before{content:"";flex:none;width:9px;height:16px;border-right:3px solid var(--ok);border-bottom:3px solid var(--ok);transform:rotate(45deg);margin:0 4px 0 4px}
 .riga{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
@@ -70,6 +70,9 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
 .gira{display:inline-block;width:18px;height:18px;border:3px solid var(--bordo);border-top-color:var(--salvia);border-radius:50%;animation:g 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes g{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.gira{animation:none}}
+.segno{display:inline-block;font-size:14px;font-weight:650;padding:1px 9px;border-radius:999px;margin-left:4px;white-space:nowrap}
+.segno.si{background:var(--okbg);color:var(--ok)}
+.segno.no{background:var(--nobg);color:var(--no)}
 .nascosto{display:none}
 </style>
 </head>
@@ -87,7 +90,6 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
     <div class="col">
       <div class="card">
         <h1 id="chi"></h1>
-        <p class="sub" id="prev"></p>
         <span class="badge" id="motivo"></span>
         <dl id="dati"></dl>
       </div>
@@ -106,7 +108,7 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
         </div>
         <div class="riga">
           <label for="chiLavora" class="piccolo">Chi sta lavorando</label>
-          <select id="chiLavora"><option>Jessica</option><option>Ale</option><option>Claude</option><option>Altro</option></select>
+          <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select>
         </div>
         <div class="riga"><button class="link" id="togli" type="button">Ho sbagliato: togli l'ultimo segno messo da qui</button></div>
         <p class="piccolo" id="lav" style="margin:12px 0 0"></p>
@@ -115,7 +117,7 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
 
     <div class="col">
       <div class="card">
-        <h2>Suggerimenti</h2>
+        <h2>Cosa guardare</h2>
         <div id="esito"></div>
       </div>
       </div>
@@ -145,19 +147,23 @@ function disegna(d){
   var chi = (d.nome + " " + d.cognome).trim() || "Cliente senza nome";
   document.title = chi + " - rinuncia";
   $("chi").textContent = chi;
-  var sogg = d.arrivo ? "dal " + it(d.arrivo) + " al " + it(d.partenza) + " (" + d.notti + (d.notti === 1 ? " notte)" : " notti)") : "date non indicate";
-  $("prev").textContent = "Preventivo " + (d.codice || "senza codice") + ", " + sogg;
   $("motivo").textContent = d.motivo || (d.risposta === "solo clic" ? "Ha solo cliccato, senza dire il motivo" : "Motivo non indicato");
 
   var dl = $("dati"); dl.textContent = "";
-  function voce(et, val){ if (!val) return; dl.appendChild(el("dt", "", et)); dl.appendChild(el("dd", "", val)); }
+  function voce(et, val, extra){ if (!val) return; dl.appendChild(el("dt", "", et)); var dd = el("dd", "", val); if (extra) { dd.appendChild(document.createTextNode(" ")); dd.appendChild(extra); } dl.appendChild(dd); }
+  var GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+  function segnoSabato(iso){ var g = new Date(giorno(iso) * 86400000).getUTCDay(); return el("span", "segno " + (g === 6 ? "si" : "no"), (g === 6 ? "\u2713 " : "\u2717 ") + GIORNI[g]); }
+  voce("Preventivo", d.codice || "senza codice");
+  if (d.arrivo) voce("Arrivo", it(d.arrivo), segnoSabato(d.arrivo));
+  if (d.partenza) voce("Partenza", it(d.partenza), segnoSabato(d.partenza));
+  if (d.arrivo && d.partenza) voce("Notti", String(d.notti));
+  if (!d.arrivo) voce("Date", "non indicate");
   voce("Budget indicato", d.budget);
   voce("Camera cercata", d.camera);
   voce("Date flessibili", d.flessibili);
   voce("Periodo possibile", d.dal ? "dal " + it(d.dal) + " al " + it(d.al) : "");
   voce("Note", d.note);
   voce("Risposta del", d.quando);
-  voce("Date del preventivo", d.arrivo ? (d.sabato && d.notti % 7 === 0 ? "sabato-sabato" : "non sabato-sabato") : "");
 
   suggerimenti(d);
   disegnaLavoro(d.stato, d.lavorazione);
@@ -177,13 +183,12 @@ function disegnaLavoro(st, lav){
     if (D.budget) t += ", vicino al budget di " + D.budget;
     if (D.dal) t += ", fra il " + it(D.dal) + " e il " + it(D.al);
     $("p2testo").textContent = t + ". Guarda i suggerimenti.";
-    var nomi = {inviata: "Nuova proposta inviata", nessuna: "Nessuna soluzione possibile", nonproposto: "Non proposto altro"};
+    var nomi = {inviata: "Proposto altro", nessuna: "Nessuna soluzione", nonproposto: "Nessuna soluzione"};
     if (st.esito) p2.appendChild(el("div", "fatto", nomi[st.esito] || st.esito));
     else {
       var g = el("div", "tre");
-      g.appendChild(bottone("Sì, l'ho inviata", "inviata", true));
-      g.appendChild(bottone("Nessuna soluzione", "nessuna", false));
-      g.appendChild(bottone("Non proposto altro", "nonproposto", false));
+      g.appendChild(bottone("Sì, ho proposto altro", "inviata", true));
+      g.appendChild(bottone("No, nessuna soluzione", "nessuna", false));
       p2.appendChild(g);
     }
   }
@@ -227,14 +232,9 @@ function suggerimenti(d){
   var sab = ss ? ga : (ind <= 3 ? ga - ind : ga + 7 - ind);
   function dentro(g){ return g >= APRE && g + notti <= CHIUDE; }
 
-  var box = el("div", "ric"); var su = el("div", "su"); var sx = el("div");
-  sx.appendChild(el("h3", "", "Date del preventivo"));
-  sx.appendChild(el("div", "piccolo", it(d.arrivo) + " - " + it(d.partenza) + ", " + d.notti + (d.notti === 1 ? " notte" : " notti")));
-  su.appendChild(sx); su.appendChild(el("span", "badge " + (ss ? "ok" : "avv"), ss ? "Sabato-sabato" : "Non sabato-sabato"));
-  box.appendChild(su); box.style.marginTop = "0"; esito.appendChild(box);
-
-  var s = el("div", "sintesi"); s.appendChild(el("h3", "", "Cosa guardare")); var ul = el("ul"); s.appendChild(ul);
+  var s = el("div", "sintesi"); s.style.marginTop = "0"; var ul = el("ul"); s.appendChild(ul);
   function li(t){ ul.appendChild(el("li", "", t)); }
+  if (ss) li("Le date sono sabato-sabato.");
   if (!ss && dentro(sab)) li("Il preventivo non era sabato-sabato: prova prima " + sett(isoDa(sab), notti) + ", da sabato a sabato di solito costa meno.");
   if (d.motivoK === "prezzo" || !d.motivoK){
     li("Controlla qual è la camera più economica in quelle date: forse abbiamo proposto una camera più cara di quella che serviva.");
@@ -260,7 +260,7 @@ function suggerimenti(d){
 }
 
 (function avvio(){
-  try { var c = localStorage.getItem("chiLavora"); if (c) $("chiLavora").value = c; } catch (e) {}
+  try { var c = localStorage.getItem("chiLavora"); if (c === "Jessica" || c === "Alessandro") $("chiLavora").value = c; } catch (e) {}
   if (!R || !K) { mostraErrore("Questo indirizzo non è completo. Apri la scheda dal pulsante della mail o dal pannello."); return; }
   $("togli").addEventListener("click", function(){ segna("togli", $("togli")); });
   chiama({az: "scheda", r: R, k: K}).then(function(x){
