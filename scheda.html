@@ -73,6 +73,8 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
 .gira{display:inline-block;width:18px;height:18px;border:3px solid var(--bordo);border-top-color:var(--salvia);border-radius:50%;animation:g 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes g{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.gira{animation:none}}
+.copia{font:inherit;font-size:14px;font-weight:650;color:var(--salvia2);background:#fff;border:1.5px solid var(--salvia);border-radius:999px;padding:3px 12px;margin-left:6px;cursor:pointer;min-height:32px}
+.copia:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
 .segno{display:inline-block;font-size:14px;font-weight:650;padding:1px 9px;border-radius:999px;margin-left:4px;white-space:nowrap}
 .segno.si{background:var(--okbg);color:var(--ok)}
 .segno.no{background:var(--nobg);color:var(--no)}
@@ -163,7 +165,17 @@ function disegna(d){
   function voce(et, val, extra){ if (!val) return; dl.appendChild(el("dt", "", et)); var dd = el("dd", "", val); if (extra) { dd.appendChild(document.createTextNode(" ")); dd.appendChild(extra); } dl.appendChild(dd); }
   var GIORNI = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
   function segnoSabato(iso){ var g = new Date(giorno(iso) * 86400000).getUTCDay(); return el("span", "segno " + (g === 6 ? "si" : "no"), (g === 6 ? "\u2713 " : "\u2717 ") + GIORNI[g]); }
-  voce("Preventivo", d.codice || "senza codice");
+  var copia = null;
+  if (d.codice){
+    copia = el("button", "copia", "Copia"); copia.type = "button";
+    copia.setAttribute("aria-label", "Copia il numero di preventivo");
+    copia.addEventListener("click", function(){
+      var b = this, fatto = function(){ b.textContent = "\u2713 Copiato"; setTimeout(function(){ b.textContent = "Copia"; }, 1800); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(d.codice).then(fatto, vecchio); else vecchio();
+      function vecchio(){ var t = document.createElement("textarea"); t.value = d.codice; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); fatto(); } catch (e) {} t.remove(); }
+    });
+  }
+  voce("Preventivo", d.codice || "senza codice", copia);
   if (d.arrivo) voce("Arrivo", it(d.arrivo), segnoSabato(d.arrivo));
   if (d.partenza) voce("Partenza", it(d.partenza), segnoSabato(d.partenza));
   if (d.arrivo && d.partenza) voce("Notti", String(d.notti));
