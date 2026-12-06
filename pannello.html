@@ -39,11 +39,16 @@ a.voce:hover{border-color:var(--salvia)}
 .badge.avv{background:var(--avvbg);color:var(--avv);border-color:#ecd49a}
 .badge.neutro{background:#f1eee8;color:var(--tenue);border-color:var(--bordo)}
 .voce .azioni2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
-.mini{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:8px 6px;border:1.5px solid var(--salvia);border-radius:12px;background:#fff;color:var(--salvia2);font:inherit;font-size:14px;font-weight:650;line-height:1.2;cursor:pointer;text-decoration:none}
-.mini.pieno{background:var(--salvia);color:#fff}
-.mini:disabled{opacity:.5;cursor:default}
-.mini.fatto,.mini.fatto:disabled{border-color:#bfe0b8;background:var(--okbg);color:var(--ok);cursor:default;opacity:1}
+.mini{display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;height:46px;padding:0 6px;border:1.5px solid var(--bordo);border-radius:12px;background:#fff;color:var(--salvia2);font:inherit;font-size:14px;font-weight:650;line-height:1;white-space:nowrap;overflow:hidden;cursor:pointer;text-decoration:none}
+.mini.attesa{background:var(--avvbg);border-color:#e3c56f;color:var(--avv)}
+.mini.tardi{background:var(--nobg);border-color:#ee9fae;color:var(--no)}
+.mini.fatto,.mini.fatto:disabled{background:var(--okbg);border-color:#a9d49f;color:var(--ok);cursor:default;opacity:1}
+.mini.vuoto2,.mini.vuoto2:disabled{background:#f6f3ee;border-color:var(--bordo);color:#a39c90;cursor:default;opacity:1}
+.mini:disabled{opacity:.6;cursor:default}
 .mini:focus-visible,select:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--tenue);margin:0 2px 12px}
+.legenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.legenda .l1::before{background:#e3c56f}.legenda .l2::before{background:#e95770}.legenda .l3::before{background:#6fb562}
 .chi{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--tenue)}
 .chi select{font:inherit;color:var(--testo);min-height:44px;padding:6px 10px;border:1.5px solid var(--bordo);border-radius:12px;background:#fff}
 table.op{width:100%;border-collapse:collapse;font-size:15px}
@@ -92,6 +97,7 @@ table.op th:first-child,table.op td:first-child{text-align:left}
       <button class="tab" role="tab" id="tOp" aria-selected="false" type="button">Operatori</button>
     </div>
     <input id="cerca" type="search" placeholder="Cerca per nome o numero di preventivo" aria-label="Cerca per nome o numero di preventivo" autocomplete="off">
+    <div class="legenda" id="legenda"><span class="l1">da fare (tocca quando è fatto)</span><span class="l2">da fare, in attesa da più di 24 ore</span><span class="l3">fatto</span></div>
     <div class="lista" id="lista"></div>
     <p class="piccolo" id="agg"></p>
   </div>
@@ -117,7 +123,7 @@ function gruppo(r){
 function disegna(){
   var per = {aperte: [], fatte: [], clic: []};
   var f = ($("cerca").value || "").trim().toLowerCase();
-  $("cerca").classList.toggle("nascosto", VISTA === "op");
+  $("cerca").classList.toggle("nascosto", VISTA === "op"); $("legenda").classList.toggle("nascosto", VISTA === "op");
   RIGHE.forEach(function(r){
     if (r.st.eliminata) return;
     // con una ricerca scritta si guardano tutte le rinunce, in qualunque scheda stiano
@@ -147,20 +153,15 @@ function disegna(){
     var et = el("div", "etichette");
     et.appendChild(el("span", "badge" + (r.m ? "" : " neutro"), r.m || "Motivo non indicato"));
     if (r.b) et.appendChild(el("span", "badge neutro", "Budget " + r.b));
-    if (r.m){
-      et.appendChild(el("span", "badge " + (r.st.reminder ? "ok" : "avv"), r.st.reminder ? "Reminder annullati" : "Reminder da annullare"));
-      if (r.st.serveProposta){
-        var nomi = {inviata: "Proposto altro", nessuna: "Nessuna soluzione", nonproposto: "Nessuna soluzione"};
-        et.appendChild(el("span", "badge " + (r.st.esito ? "ok" : "avv"), r.st.esito ? nomi[r.st.esito] : "Proposta da fare"));
-      }
-    }
     a.appendChild(et);
     if (r.no) a.appendChild(el("div", "notaop", "Nota: " + r.no));
     if (r.k){
       var az = el("div", "azioni2");
-      az.appendChild(r.st.reminder ? fatto("\u2713 Reminder") : rapido("Reminder annullati", "reminder", r, true));
-      if (r.st.serveProposta) az.appendChild(r.st.esito ? fatto("\u2713 " + (r.st.esito === "inviata" ? "Proposto altro" : "Nessuna soluzione")) : rapido("Sì, ho proposto altro", "inviata", r, false));
-      var ap = el("a", "mini", "Apri la richiesta"); ap.href = link; az.appendChild(ap);
+      var tardi = r.q && (Date.now() - new Date(r.q).getTime()) > 86400000;
+      az.appendChild(r.st.reminder ? fatto("\u2713 Reminder") : rapido("Reminder", "reminder", r, tardi));
+      if (!r.st.serveProposta) az.appendChild(neutro("Non serve"));
+      else az.appendChild(r.st.esito ? fatto(r.st.esito === "inviata" ? "\u2713 Proposta" : "\u2713 Nessuna sol.") : rapido("Proposta", "inviata", r, tardi));
+      var ap = el("a", "mini", "Apri"); ap.href = link; az.appendChild(ap);
       a.appendChild(az);
     }
     lista.appendChild(a);
@@ -168,16 +169,18 @@ function disegna(){
 }
 
 function fatto(t){ var b = el("button", "mini fatto", t); b.type = "button"; b.disabled = true; return b; }
-// Pulsanti rapidi: segnano il lavoro senza aprire la scheda.
-function rapido(testo, azione, r, pieno){
-  var b = el("button", "mini" + (pieno ? " pieno" : ""), testo); b.type = "button";
+function neutro(t){ var b = el("button", "mini vuoto2", t); b.type = "button"; b.disabled = true; return b; }
+// Pulsanti rapidi: giallo = da fare, rosso = da fare e in attesa da piu' di 24 ore. Un tocco lo segna come fatto (diventa verde).
+function rapido(testo, azione, r, tardi){
+  var b = el("button", "mini " + (tardi ? "tardi" : "attesa"), "\u23F3 " + testo); b.type = "button";
+  b.title = "Da fare: tocca quando è fatto";
   b.addEventListener("click", function(){
     b.disabled = true; b.textContent = "Salvo...";
     try { localStorage.setItem("chiLavora", $("chiLavora").value); } catch (e) {}
     fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "lavora", r: r.r, k: r.k, azione: azione, chi: $("chiLavora").value}), credentials: "omit", redirect: "follow"})
       .then(function(x){ return x.json(); })
       .then(function(x){ if (!x || !x.ok) throw new Error("no"); r.st = x.stato; r.lav = x.lavorazione; disegna(); })
-      .catch(function(){ b.disabled = false; b.textContent = "Non salvato, riprova"; });
+      .catch(function(){ b.disabled = false; b.textContent = "Riprova"; });
   });
   return b;
 }
