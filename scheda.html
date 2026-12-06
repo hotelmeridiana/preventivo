@@ -205,6 +205,7 @@ function segna(azione, b){
   chiama({az: "lavora", r: R, k: K, azione: azione, chi: $("chiLavora").value}).then(function(x){
     if (!x || !x.ok) throw new Error((x && x.errore) || "non salvato");
     D.stato = x.stato; D.lavorazione = x.lavorazione;
+    $("togli").disabled = false;
     disegnaLavoro(x.stato, x.lavorazione);
   }).catch(function(){
     tutti.forEach(function(x){ x.disabled = false; });
