@@ -111,6 +111,8 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
           <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select>
         </div>
         <div class="riga"><button class="link" id="togli" type="button">Ho sbagliato: togli l'ultimo segno messo da qui</button></div>
+        <div class="riga"><button class="link" id="elimina" type="button">Richiesta errata o doppia: eliminala</button></div>
+        <div id="eliminata" class="errore nascosto" style="margin-top:12px">Richiesta eliminata: non compare più nel pannello e nelle statistiche. Per rimetterla usa "Ho sbagliato".</div>
         <p class="piccolo" id="lav" style="margin:12px 0 0"></p>
       </div>
     </div>
@@ -194,6 +196,8 @@ function disegnaLavoro(st, lav){
   }
   $("lav").textContent = lav ? "Segnato finora nel foglio: " + lav : "Nel foglio non è ancora segnato niente.";
   $("togli").classList.toggle("nascosto", !/, scheda\)/.test(lav || ""));
+  $("elimina").classList.toggle("nascosto", !!st.eliminata); $("elimina").textContent = "Richiesta errata o doppia: eliminala"; $("elimina").dataset.pronto = "";
+  $("eliminata").classList.toggle("nascosto", !st.eliminata);
 }
 
 function bottone(testo, azione, pieno){
@@ -204,13 +208,13 @@ function bottone(testo, azione, pieno){
 }
 
 function segna(azione, b){
-  var tutti = document.querySelectorAll("#p1 button, #p2 button, #togli");
+  var tutti = document.querySelectorAll("#p1 button, #p2 button, #togli, #elimina");
   tutti.forEach(function(x){ x.disabled = true; });
   try { localStorage.setItem("chiLavora", $("chiLavora").value); } catch (e) {}
   chiama({az: "lavora", r: R, k: K, azione: azione, chi: $("chiLavora").value}).then(function(x){
     if (!x || !x.ok) throw new Error((x && x.errore) || "non salvato");
     D.stato = x.stato; D.lavorazione = x.lavorazione;
-    $("togli").disabled = false;
+    $("togli").disabled = false; $("elimina").disabled = false;
     disegnaLavoro(x.stato, x.lavorazione);
   }).catch(function(){
     tutti.forEach(function(x){ x.disabled = false; });
@@ -263,6 +267,11 @@ function suggerimenti(d){
   try { var c = localStorage.getItem("chiLavora"); if (c === "Jessica" || c === "Alessandro") $("chiLavora").value = c; } catch (e) {}
   if (!R || !K) { mostraErrore("Questo indirizzo non è completo. Apri la scheda dal pulsante della mail o dal pannello."); return; }
   $("togli").addEventListener("click", function(){ segna("togli", $("togli")); });
+  // Due tocchi per eliminare: il primo chiede conferma nello stesso pulsante.
+  $("elimina").addEventListener("click", function(){
+    if (this.dataset.pronto) segna("elimina", this);
+    else { this.dataset.pronto = "1"; this.textContent = "Confermi? Tocca ancora per eliminare la richiesta"; }
+  });
   chiama({az: "scheda", r: R, k: K}).then(function(x){
     if (!x || !x.ok) { mostraErrore("Scheda non trovata. Il link potrebbe essere vecchio: aprila dal pannello."); return; }
     if (x.pannello) { $("vaiPannello").href = x.pannello; $("vaiPannello").classList.remove("nascosto"); }

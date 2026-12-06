@@ -112,7 +112,7 @@ function gruppo(r){
 
 function disegna(){
   var per = {aperte: [], fatte: [], clic: []};
-  RIGHE.forEach(function(r){ per[gruppo(r)].push(r); });
+  RIGHE.forEach(function(r){ if (!r.st.eliminata) per[gruppo(r)].push(r); });
   $("nAperte").textContent = per.aperte.length;
   $("nFatte").textContent = per.fatte.length;
   $("nClic").textContent = per.clic.length;
