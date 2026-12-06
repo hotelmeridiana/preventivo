@@ -112,7 +112,7 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
           <div id="p1"></div>
         </div>
         <div class="passo" id="passo2">
-          <h3>2. Nuova proposta</h3>
+          <h3 id="p2titolo">2. Nuova proposta</h3>
           <p class="piccolo" id="p2testo"></p>
           <div id="p2"></div>
         </div>
@@ -212,10 +212,16 @@ function disegnaLavoro(st, lav){
   $("passo2").classList.toggle("nascosto", !st.serveProposta);
   var p2 = $("p2"); p2.textContent = "";
   if (st.serveProposta){
-    var t = "Preventivo nuovo da zero (Termina operazione, Nuova offerta, cliente agganciato dal carrello)";
-    if (D.budget) t += ", vicino al budget di " + D.budget;
-    if (D.dal) t += ", fra il " + it(D.dal) + " e il " + it(D.al);
-    $("p2testo").textContent = t + ". Guarda i suggerimenti.";
+    if (!D.motivoK){
+      $("p2titolo").textContent = "2. Contattare il cliente";
+      $("p2testo").textContent = "Il cliente non ha detto il motivo. Sarebbe meglio scrivergli o chiamarlo per capire cosa non andava e, se serve, fare una nuova proposta.";
+    } else {
+      $("p2titolo").textContent = "2. Nuova proposta";
+      var t = "Preventivo nuovo da zero (Termina operazione, Nuova offerta, cliente agganciato dal carrello)";
+      if (D.budget) t += ", vicino al budget di " + D.budget;
+      if (D.dal) t += ", fra il " + it(D.dal) + " e il " + it(D.al);
+      $("p2testo").textContent = t + ". Guarda i suggerimenti.";
+    }
     var nomi = {inviata: "Proposto altro", nessuna: "Nessuna soluzione", nonproposto: "Nessuna soluzione"};
     if (st.esito) p2.appendChild(el("div", "fatto", nomi[st.esito] || st.esito));
     else {
