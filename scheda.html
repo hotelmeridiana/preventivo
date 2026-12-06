@@ -48,6 +48,8 @@ button,select{font:inherit;color:var(--testo)}
 .fatto{display:flex;align-items:flex-start;gap:10px;background:var(--okbg);color:var(--ok);border-radius:12px;padding:12px 14px;font-weight:600}
 .fatto::before{content:"";flex:none;width:9px;height:16px;border-right:3px solid var(--ok);border-bottom:3px solid var(--ok);transform:rotate(45deg);margin:0 4px 0 4px}
 .riga{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+textarea{width:100%;font:inherit;color:var(--testo);padding:10px 12px;border:1.5px solid var(--bordo);border-radius:12px;background:#fdfbf8;resize:vertical}
+textarea:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
 select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-radius:12px;background:#fdfbf8}
 .link{background:none;border:0;padding:0;color:var(--tenue);text-decoration:underline;cursor:pointer;font-size:14px}
 .ospiti{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 12px}
@@ -110,6 +112,11 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
           <label for="chiLavora" class="piccolo">Chi sta lavorando</label>
           <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select>
         </div>
+        <div style="margin-top:16px">
+          <label for="notaOp" class="piccolo" style="display:block;margin-bottom:4px">Nota dell'operatore</label>
+          <textarea id="notaOp" rows="3" maxlength="500" placeholder="Es. sentita al telefono, richiamare a gennaio"></textarea>
+          <div class="riga" style="margin-top:8px"><button class="btn" id="salvaNota" type="button" style="width:auto;min-height:44px;padding:8px 18px">Salva la nota</button><span class="piccolo" id="notaEsito"></span></div>
+        </div>
         <div class="riga"><button class="link" id="togli" type="button">Ho sbagliato: togli l'ultimo segno messo da qui</button></div>
         <div class="riga"><button class="link" id="elimina" type="button">Richiesta errata o doppia: eliminala</button></div>
         <div id="eliminata" class="errore nascosto" style="margin-top:12px">Richiesta eliminata: non compare più nel pannello e nelle statistiche. Per rimetterla usa "Ho sbagliato".</div>
@@ -167,6 +174,7 @@ function disegna(d){
   voce("Note", d.note);
   voce("Risposta del", d.quando);
 
+  $("notaOp").value = d.notaOp || "";
   suggerimenti(d);
   disegnaLavoro(d.stato, d.lavorazione);
   $("attesa").classList.add("nascosto");
@@ -267,6 +275,13 @@ function suggerimenti(d){
   try { var c = localStorage.getItem("chiLavora"); if (c === "Jessica" || c === "Alessandro") $("chiLavora").value = c; } catch (e) {}
   if (!R || !K) { mostraErrore("Questo indirizzo non è completo. Apri la scheda dal pulsante della mail o dal pannello."); return; }
   $("togli").addEventListener("click", function(){ segna("togli", $("togli")); });
+  $("salvaNota").addEventListener("click", function(){
+    var b = this; b.disabled = true; $("notaEsito").textContent = "Salvo...";
+    chiama({az: "nota", r: R, k: K, testo: $("notaOp").value}).then(function(x){
+      if (!x || !x.ok) throw new Error("no");
+      $("notaOp").value = x.nota; $("notaEsito").textContent = "Nota salvata."; b.disabled = false;
+    }).catch(function(){ $("notaEsito").textContent = "Non salvata, riprova."; b.disabled = false; });
+  });
   // Due tocchi per eliminare: il primo chiede conferma nello stesso pulsante.
   $("elimina").addEventListener("click", function(){
     if (this.dataset.pronto) segna("elimina", this);

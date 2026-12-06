@@ -52,6 +52,9 @@ table.op th,table.op td{text-align:right;padding:8px 0;border-bottom:1px solid #
 table.op th{font-size:13px;color:var(--tenue);font-weight:600}
 table.op th:first-child,table.op td:first-child{text-align:left}
 .scorri{overflow-x:auto}
+#cerca{width:100%;font:inherit;color:var(--testo);min-height:48px;padding:10px 14px;border:1.5px solid var(--bordo);border-radius:14px;background:#fff;margin:0 0 12px;-webkit-appearance:none}
+#cerca:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
+.notaop{font-size:14px;color:var(--tenue);margin:10px 0 0;font-style:italic;overflow-wrap:anywhere}
 .vuoto,.card{background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 8px 26px rgba(107,123,102,.10)}
 .vuoto{color:var(--tenue);text-align:center}
 .errore{background:var(--nobg);color:var(--no);border-radius:12px;padding:12px 14px}
@@ -88,6 +91,7 @@ table.op th:first-child,table.op td:first-child{text-align:left}
       <button class="tab" role="tab" id="tClic" aria-selected="false" type="button">Solo clic</button>
       <button class="tab" role="tab" id="tOp" aria-selected="false" type="button">Operatori</button>
     </div>
+    <input id="cerca" type="search" placeholder="Cerca per nome o numero di preventivo" aria-label="Cerca per nome o numero di preventivo" autocomplete="off">
     <div class="lista" id="lista"></div>
     <p class="piccolo" id="agg"></p>
   </div>
@@ -112,7 +116,14 @@ function gruppo(r){
 
 function disegna(){
   var per = {aperte: [], fatte: [], clic: []};
-  RIGHE.forEach(function(r){ if (!r.st.eliminata) per[gruppo(r)].push(r); });
+  var f = ($("cerca").value || "").trim().toLowerCase();
+  $("cerca").classList.toggle("nascosto", VISTA === "op");
+  RIGHE.forEach(function(r){
+    if (r.st.eliminata) return;
+    // con una ricerca scritta si guardano tutte le rinunce, in qualunque scheda stiano
+    if (f && ((r.n + " " + r.cg + " " + r.c).toLowerCase().indexOf(f) === -1)) return;
+    per[gruppo(r)].push(r);
+  });
   $("nAperte").textContent = per.aperte.length;
   $("nFatte").textContent = per.fatte.length;
   $("nClic").textContent = per.clic.length;
@@ -123,7 +134,7 @@ function disegna(){
   var righe = per[VISTA];
   if (!righe.length){
     var testi = {aperte: "Niente da lavorare: tutte le rinunce sono state gestite.", fatte: "Ancora nessuna rinuncia chiusa.", clic: "Nessuno ha solo cliccato senza rispondere."};
-    var v = el("div", "vuoto", testi[VISTA]); v.style.gridColumn = "1 / -1"; lista.appendChild(v); return;
+    var v = el("div", "vuoto", f ? "Nessuna rinuncia trovata qui. Guarda i numeri in alto: può essere in un'altra scheda." : testi[VISTA]); v.style.gridColumn = "1 / -1"; lista.appendChild(v); return;
   }
   righe.forEach(function(r){
     var a = el("div", "voce");
@@ -144,6 +155,7 @@ function disegna(){
       }
     }
     a.appendChild(et);
+    if (r.no) a.appendChild(el("div", "notaop", "Nota: " + r.no));
     if (r.k){
       var az = el("div", "azioni2");
       az.appendChild(r.st.reminder ? fatto("\u2713 Reminder") : rapido("Reminder annullati", "reminder", r, true));
@@ -234,6 +246,7 @@ $("tClic").addEventListener("click", function(){ VISTA = "clic"; disegna(); });
 $("tOp").addEventListener("click", function(){ VISTA = "op"; disegna(); });
 try { var cl = localStorage.getItem("chiLavora"); if (cl === "Jessica" || cl === "Alessandro") $("chiLavora").value = cl; } catch (e) {}
 $("aggiorna").addEventListener("click", carica);
+$("cerca").addEventListener("input", disegna);
 // Tornando indietro dalla scheda l'elenco si ricarica da solo, così lo stato è quello vero.
 window.addEventListener("pageshow", function(e){ if (e.persisted) carica(); });
 if (!K) mostraErrore("Indirizzo non completo. Apri il pannello dal link della mail."); else carica();
