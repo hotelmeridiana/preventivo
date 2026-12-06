@@ -130,7 +130,7 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
         <div class="due-btn">
           <button class="btn rosso" id="elimina" type="button">Annulla questa richiesta</button>
           <button class="btn" id="ripristina" type="button">Ripristina questa richiesta</button>
-          <button class="btn" id="togli" type="button">Ho sbagliato: togli l'ultimo segno</button>
+          <button class="btn" id="togli" type="button">Ho sbagliato, reimposta la scheda</button>
         </div>
         <p class="piccolo" id="lav" style="margin:12px 0 0"></p>
       </div>
@@ -235,7 +235,9 @@ function disegnaLavoro(st, lav){
   }
   $("lav").textContent = lav ? "Segnato finora nel foglio: " + lav : "Nel foglio non è ancora segnato niente.";
   // ripristina = toglie il segno "richiesta eliminata", che e' sempre l'ultimo messo da qui
-  $("togli").classList.toggle("nascosto", !!st.eliminata || !/, scheda\)/.test(lav || ""));
+  // reimposta = toglie tutti i segni della scheda (reminder, proposta), non l'annullamento
+  var segni = (lav || "").split("; ").filter(function(x){ return /, scheda\)$/.test(x) && x.indexOf("richiesta eliminata") !== 0; });
+  $("togli").classList.toggle("nascosto", !!st.eliminata || !segni.length);
   $("ripristina").classList.toggle("nascosto", !st.eliminata);
   $("elimina").classList.toggle("nascosto", !!st.eliminata); $("elimina").textContent = "Annulla questa richiesta"; $("elimina").classList.remove("pronto"); $("elimina").dataset.pronto = "";
   $("eliminata").classList.toggle("nascosto", !st.eliminata);
@@ -307,7 +309,7 @@ function suggerimenti(d){
 (function avvio(){
   try { var c = localStorage.getItem("chiLavora"); if (c === "Jessica" || c === "Alessandro") $("chiLavora").value = c; } catch (e) {}
   if (!R || !K) { mostraErrore("Questo indirizzo non è completo. Apri la scheda dal pulsante della mail o dal pannello."); return; }
-  $("togli").addEventListener("click", function(){ segna("togli", $("togli")); });
+  $("togli").addEventListener("click", function(){ segna("reimposta", $("togli")); });
   $("ripristina").addEventListener("click", function(){ segna("togli", $("ripristina")); });
   $("salvaNota").addEventListener("click", function(){
     var b = this; b.disabled = true; $("notaEsito").textContent = "Salvo...";
