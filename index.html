@@ -173,7 +173,8 @@ var q = new URLSearchParams(location.search);
 function par(k){ return (q.get(k) || "").replace(/[<>]/g, "").slice(0, 100); }
 // Se BeDirect non ha riempito una variabile resta scritto {@...@}: si tratta come vuoto.
 function vero(v){ return v.indexOf("{@") === -1 ? v : ""; }
-var dati0 = {az: "clic", p: vero(par("p")), "in": vero(par("in")), out: vero(par("out")), n: vero(par("n")), cg: vero(par("cg"))};
+var dati0 = {az: "clic", p: vero(par("p")), "in": vero(par("in")), out: vero(par("out")), n: vero(par("n")), cg: vero(par("cg")),
+             m: par("m"), q: location.search.replace(/[<>]/g, "").slice(0, 290)};   // m = modello del reminder; q = il link cosi' come e' arrivato
 
 // Lingua: italiano, oppure inglese se il link finisce con &l=en (reminder in inglese).
 var EN = par("l").toLowerCase() === "en";
