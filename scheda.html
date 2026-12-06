@@ -95,6 +95,7 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
     <div class="col">
       <div class="card">
         <h1 id="chi"></h1>
+        <p class="piccolo nascosto" id="senzaNome" style="margin:2px 0 8px">Il nome non è arrivato (rinuncia fatta dal link di WhatsApp): copia il numero di preventivo e cercalo in BeDirect.</p>
         <span class="badge" id="motivo"></span>
         <dl id="dati"></dl>
       </div>
@@ -159,6 +160,8 @@ function disegna(d){
   var chi = (d.nome + " " + d.cognome).trim() || "Cliente senza nome";
   document.title = chi + " - rinuncia";
   $("chi").textContent = chi;
+  // Le rinunce arrivate dal link di WhatsApp non portano il nome: si trova in BeDirect cercando il numero.
+  $("senzaNome").classList.toggle("nascosto", !!(d.nome || d.cognome));
   $("motivo").textContent = d.motivo || (d.risposta === "solo clic" ? "Ha solo cliccato, senza dire il motivo" : "Motivo non indicato");
 
   var dl = $("dati"); dl.textContent = "";
