@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Rinunce ai preventivi - Meridiana</title>
+<style>
+:root{--verde:#9ec617;--salvia:#6b7b66;--salvia2:#5d7058;--corallo:#e95770;--sabbia:#f4eee5;--bordo:#e9dcc9;--testo:#3b3b3b;--tenue:#7b7468;--ok:#2f7d3b;--okbg:#e8f4e4;--no:#b8344c;--nobg:#fdeff2;--avv:#8a5a00;--avvbg:#fbf1d9}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--sabbia);color:var(--testo);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:0 14px 60px;-webkit-text-size-adjust:100%}
+.wrap{max-width:1040px;margin:0 auto}
+.testa{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 2px 6px;flex-wrap:wrap}
+.logo{font-size:26px;font-weight:300;color:var(--verde);letter-spacing:.02em;line-height:1.1}
+.logo small{display:block;font-size:11px;color:var(--salvia);letter-spacing:.14em;margin-top:3px}
+.testa a,.agg{color:var(--salvia2);font:inherit;font-weight:600;text-decoration:none;border:1.5px solid var(--bordo);background:#fff;border-radius:12px;padding:10px 14px;white-space:nowrap;cursor:pointer}
+.azioni{display:flex;gap:8px;flex-wrap:wrap}
+.numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
+.num{background:#fff;border-radius:16px;padding:14px 12px;text-align:center;box-shadow:0 8px 26px rgba(107,123,102,.10)}
+.num b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.num span{font-size:13px;color:var(--tenue)}
+.schede{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
+.tab{font:inherit;font-weight:600;color:var(--tenue);background:transparent;border:1.5px solid var(--bordo);border-radius:999px;padding:9px 16px;cursor:pointer;min-height:44px}
+.tab[aria-selected="true"]{background:var(--salvia);border-color:var(--salvia);color:#fff}
+.tab:focus-visible,a:focus-visible,.agg:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
+.lista{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:860px){.lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.voce{display:block;background:#fff;border-radius:18px;padding:16px 16px 14px;box-shadow:0 8px 26px rgba(107,123,102,.10);text-decoration:none;color:inherit;border:1.5px solid transparent}
+a.voce:hover{border-color:var(--salvia)}
+.voce .su{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.voce h3{margin:0;font-size:18px;font-weight:650;overflow-wrap:anywhere}
+.voce .q{font-size:13px;color:var(--tenue);white-space:nowrap;padding-top:3px}
+.voce .sub{font-size:14px;color:var(--tenue);margin:2px 0 10px}
+.etichette{display:flex;gap:6px;flex-wrap:wrap}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--nobg);color:var(--no);border:1px solid #f3b7c2}
+.badge.ok{background:var(--okbg);color:var(--ok);border-color:#bfe0b8}
+.badge.avv{background:var(--avvbg);color:var(--avv);border-color:#ecd49a}
+.badge.neutro{background:#f1eee8;color:var(--tenue);border-color:var(--bordo)}
+.vuoto,.card{background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 8px 26px rgba(107,123,102,.10)}
+.vuoto{color:var(--tenue);text-align:center}
+.errore{background:var(--nobg);color:var(--no);border-radius:12px;padding:12px 14px}
+.piccolo{font-size:13px;color:var(--tenue);margin:14px 2px 0}
+.gira{display:inline-block;width:18px;height:18px;border:3px solid var(--bordo);border-top-color:var(--salvia);border-radius:50%;animation:g 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
+@keyframes g{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gira{animation:none}}
+.nascosto{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="testa">
+    <div class="logo">Meridiana<small>RINUNCE AI PREVENTIVI</small></div>
+    <div class="azioni">
+      <button class="agg" id="aggiorna" type="button">Aggiorna</button>
+      <a id="vaiStat" class="nascosto" href="#">Statistiche</a>
+    </div>
+  </div>
+
+  <div id="attesa" class="card" style="margin-top:10px"><span class="gira"></span>Carico le rinunce</div>
+  <div id="errore" class="card nascosto" style="margin-top:10px"><div class="errore" id="erroreTesto"></div></div>
+
+  <div id="pagina" class="nascosto">
+    <div class="numeri">
+      <div class="num"><b id="nAperte">0</b><span>da lavorare</span></div>
+      <div class="num"><b id="nFatte">0</b><span>fatte</span></div>
+      <div class="num"><b id="nClic">0</b><span>solo clic</span></div>
+    </div>
+    <div class="schede" role="tablist">
+      <button class="tab" role="tab" id="tAperte" aria-selected="true" type="button">Da lavorare</button>
+      <button class="tab" role="tab" id="tFatte" aria-selected="false" type="button">Fatte</button>
+      <button class="tab" role="tab" id="tClic" aria-selected="false" type="button">Solo clic</button>
+    </div>
+    <div class="lista" id="lista"></div>
+    <p class="piccolo" id="agg"></p>
+  </div>
+</div>
+
+<script>
+var MOTORE = "https://script.google.com/macros/s/AKfycbwpf06WKj5uA_cGpVYQrpWY1qTzKflr8j6Uv9x-wndwry01Z4l0rOfj8HCXgkjdwSYe/exec";
+var K = new URLSearchParams(location.search).get("k") || "";
+var RIGHE = [], VISTA = "aperte";
+
+function $(id){ return document.getElementById(id); }
+function el(tag, cls, testo){ var e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
+function corta(iso){ if (!iso) return ""; var p = iso.split("-"); return p[2] + "/" + p[1]; }
+function mostraErrore(t){ $("attesa").classList.add("nascosto"); $("pagina").classList.add("nascosto"); $("erroreTesto").textContent = t; $("errore").classList.remove("nascosto"); }
+
+// "solo clic" = ha aperto la pagina ma non ha detto il motivo: non c'è niente da lavorare finché non risponde.
+function gruppo(r){
+  if (r.st.chiusa) return "fatte";
+  if (!r.m) return "clic";
+  return "aperte";
+}
+
+function disegna(){
+  var per = {aperte: [], fatte: [], clic: []};
+  RIGHE.forEach(function(r){ per[gruppo(r)].push(r); });
+  $("nAperte").textContent = per.aperte.length;
+  $("nFatte").textContent = per.fatte.length;
+  $("nClic").textContent = per.clic.length;
+  [["tAperte", "aperte"], ["tFatte", "fatte"], ["tClic", "clic"]].forEach(function(x){ $(x[0]).setAttribute("aria-selected", VISTA === x[1] ? "true" : "false"); });
+
+  var lista = $("lista"); lista.textContent = "";
+  var righe = per[VISTA];
+  if (!righe.length){
+    var testi = {aperte: "Niente da lavorare: tutte le rinunce sono state gestite.", fatte: "Ancora nessuna rinuncia chiusa.", clic: "Nessuno ha solo cliccato senza rispondere."};
+    var v = el("div", "vuoto", testi[VISTA]); v.style.gridColumn = "1 / -1"; lista.appendChild(v); return;
+  }
+  righe.forEach(function(r){
+    var a = el(r.k ? "a" : "div", "voce");
+    if (r.k) a.href = "scheda.html?r=" + encodeURIComponent(r.r) + "&k=" + encodeURIComponent(r.k);
+    var su = el("div", "su");
+    su.appendChild(el("h3", "", ((r.n + " " + r.cg).trim()) || "Cliente senza nome"));
+    su.appendChild(el("span", "q", (r.quando || "").slice(0, 10)));
+    a.appendChild(su);
+    a.appendChild(el("div", "sub", "Preventivo " + (r.c || "senza codice") + (r.a ? ", " + corta(r.a) + " - " + corta(r.p) : "")));
+    var et = el("div", "etichette");
+    et.appendChild(el("span", "badge" + (r.m ? "" : " neutro"), r.m || "Motivo non indicato"));
+    if (r.b) et.appendChild(el("span", "badge neutro", "Budget " + r.b));
+    if (r.m){
+      et.appendChild(el("span", "badge " + (r.st.reminder ? "ok" : "avv"), r.st.reminder ? "Reminder annullati" : "Reminder da annullare"));
+      if (r.st.serveProposta){
+        var nomi = {inviata: "Proposta inviata", nessuna: "Nessuna soluzione", nonproposto: "Non proposto altro"};
+        et.appendChild(el("span", "badge " + (r.st.esito ? "ok" : "avv"), r.st.esito ? nomi[r.st.esito] : "Proposta da fare"));
+      }
+    }
+    a.appendChild(et);
+    lista.appendChild(a);
+  });
+}
+
+function carica(){
+  $("aggiorna").disabled = true;
+  fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "pannello", k: K}), credentials: "omit", redirect: "follow"})
+    .then(function(r){ return r.json(); })
+    .then(function(x){
+      $("aggiorna").disabled = false;
+      if (!x || !x.ok) { mostraErrore("Indirizzo non valido. Apri il pannello dal link della mail."); return; }
+      RIGHE = x.righe || [];
+      if (x.stat) { $("vaiStat").href = x.stat; $("vaiStat").classList.remove("nascosto"); }
+      $("agg").textContent = "Aggiornato alle " + new Date().toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"}) + ". Tocca una rinuncia per aprire la sua scheda.";
+      $("attesa").classList.add("nascosto"); $("errore").classList.add("nascosto"); $("pagina").classList.remove("nascosto");
+      disegna();
+    })
+    .catch(function(){ $("aggiorna").disabled = false; mostraErrore("Non riesco a caricare l'elenco. Controlla la connessione e premi Aggiorna."); });
+}
+
+$("tAperte").addEventListener("click", function(){ VISTA = "aperte"; disegna(); });
+$("tFatte").addEventListener("click", function(){ VISTA = "fatte"; disegna(); });
+$("tClic").addEventListener("click", function(){ VISTA = "clic"; disegna(); });
+$("aggiorna").addEventListener("click", carica);
+// Tornando indietro dalla scheda l'elenco si ricarica da solo, così lo stato è quello vero.
+window.addEventListener("pageshow", function(e){ if (e.persisted) carica(); });
+if (!K) mostraErrore("Indirizzo non completo. Apri il pannello dal link della mail."); else carica();
+</script>
+</body>
+</html>
