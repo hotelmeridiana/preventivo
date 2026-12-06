@@ -78,6 +78,7 @@ header p{margin:0;color:var(--tenue);font-size:14px}
     <div class="card"><h2>Perché non confermano</h2><div class="torta"><div id="torta"></div><ul class="leg" id="leg"></ul></div></div>
     <div class="card"><h2>Cosa è successo dopo</h2><div id="esiti"></div><p class="nota">Viene segnato da scheda e pannello (o dagli agenti) nella colonna "Lavorazione" del foglio.</p></div>
   </div>
+  <div class="card"><h2>Da dove arriva la rinuncia</h2><div id="origine"></div><p class="nota">WhatsApp: dal messaggio che parte insieme al preventivo. Reminder dopo la visita: mail del giorno dopo che il cliente ha guardato l'offerta. Reminder prima della scadenza: mail del giorno prima che l'offerta scada. La provenienza viene registrata dal 06/12/2026.</p></div>
   <div class="card"><h2>Operatori</h2><div id="operatori"></div><p class="nota">Conta il lavoro segnato da scheda o pannello nel periodo scelto. Il tempo di risposta va dalla risposta del cliente al primo segno dell'operatore ed è misurato dal 06/12/2026.</p></div>
   <div class="card"><h2>Per settimana di soggiorno del preventivo rifiutato</h2><div id="sett"></div><p class="nota">Settimana 1 = dal 22/05/2027. Ogni barra è divisa per motivo, con gli stessi colori della torta.</p></div>
   <div class="due">
@@ -176,6 +177,14 @@ function disegna(){
   });
 
   // esiti
+  (function(){
+    var box = $("origine"); box.textContent = "";
+    var O = [["WA", "WhatsApp", "#5d7058"], ["32F", "Reminder dopo la visita", "#e95770"], ["33F", "Reminder prima della scadenza", "#3f7fb5"], ["", "Non registrata", "#b9b0a2"]];
+    var c = {}; dati.forEach(function(r){ var k = (r.o === "WA" || r.o === "32F" || r.o === "33F") ? r.o : ""; c[k] = (c[k] || 0) + 1; });
+    if (!n) { vuoto(box); return; }
+    var mx = Math.max.apply(null, O.map(function(x){ return c[x[0]] || 0; })) || 1;
+    O.forEach(function(x){ box.appendChild(barra(x[1], [[c[x[0]] || 0, x[2], x[1]]], c[x[0]] || 0, mx)); });
+  })();
   var e = $("esiti"); e.textContent = "";
   var daLav = n - inviate - nessuna - annullati, mx = Math.max(1, annullati, inviate, nessuna, daLav);
   e.appendChild(barra("Nuova proposta inviata", [[inviate, "#5d7058", "inviate"]], inviate, mx));
