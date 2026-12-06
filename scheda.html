@@ -78,6 +78,10 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
 .segno{display:inline-block;font-size:14px;font-weight:650;padding:1px 9px;border-radius:999px;margin-left:4px;white-space:nowrap}
 .segno.si{background:var(--okbg);color:var(--ok)}
 .segno.no{background:var(--nobg);color:var(--no)}
+.due-btn{display:grid;gap:8px;grid-template-columns:minmax(0,1fr);margin-top:16px}
+@media (min-width:520px){.due-btn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.btn.rosso{border-color:var(--corallo);color:var(--no)}
+.btn.rosso.pronto{background:var(--corallo);color:#fff}
 .nascosto{display:none}
 </style>
 </head>
@@ -121,9 +125,12 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
           <textarea id="notaOp" rows="3" maxlength="500" placeholder="Es. sentita al telefono, richiamare a gennaio"></textarea>
           <div class="riga" style="margin-top:8px"><button class="btn" id="salvaNota" type="button" style="width:auto;min-height:44px;padding:8px 18px">Salva la nota</button><span class="piccolo" id="notaEsito"></span></div>
         </div>
-        <div class="riga"><button class="link" id="togli" type="button">Ho sbagliato: togli l'ultimo segno messo da qui</button></div>
-        <div class="riga"><button class="link" id="elimina" type="button">Richiesta errata o doppia: eliminala</button></div>
-        <div id="eliminata" class="errore nascosto" style="margin-top:12px">Richiesta eliminata: non compare più nel pannello e nelle statistiche. Per rimetterla usa "Ho sbagliato".</div>
+        <div id="eliminata" class="errore nascosto" style="margin-top:16px">Questa richiesta è annullata: non compare nel pannello e nelle statistiche.</div>
+        <div class="due-btn">
+          <button class="btn rosso" id="elimina" type="button">Annulla questa richiesta</button>
+          <button class="btn" id="ripristina" type="button">Ripristina questa richiesta</button>
+          <button class="btn" id="togli" type="button">Ho sbagliato: togli l'ultimo segno</button>
+        </div>
         <p class="piccolo" id="lav" style="margin:12px 0 0"></p>
       </div>
     </div>
@@ -219,8 +226,10 @@ function disegnaLavoro(st, lav){
     }
   }
   $("lav").textContent = lav ? "Segnato finora nel foglio: " + lav : "Nel foglio non è ancora segnato niente.";
-  $("togli").classList.toggle("nascosto", !/, scheda\)/.test(lav || ""));
-  $("elimina").classList.toggle("nascosto", !!st.eliminata); $("elimina").textContent = "Richiesta errata o doppia: eliminala"; $("elimina").dataset.pronto = "";
+  // ripristina = toglie il segno "richiesta eliminata", che e' sempre l'ultimo messo da qui
+  $("togli").classList.toggle("nascosto", !!st.eliminata || !/, scheda\)/.test(lav || ""));
+  $("ripristina").classList.toggle("nascosto", !st.eliminata);
+  $("elimina").classList.toggle("nascosto", !!st.eliminata); $("elimina").textContent = "Annulla questa richiesta"; $("elimina").classList.remove("pronto"); $("elimina").dataset.pronto = "";
   $("eliminata").classList.toggle("nascosto", !st.eliminata);
 }
 
@@ -232,13 +241,13 @@ function bottone(testo, azione, pieno){
 }
 
 function segna(azione, b){
-  var tutti = document.querySelectorAll("#p1 button, #p2 button, #togli, #elimina");
+  var tutti = document.querySelectorAll("#p1 button, #p2 button, #togli, #elimina, #ripristina");
   tutti.forEach(function(x){ x.disabled = true; });
   try { localStorage.setItem("chiLavora", $("chiLavora").value); } catch (e) {}
   chiama({az: "lavora", r: R, k: K, azione: azione, chi: $("chiLavora").value}).then(function(x){
     if (!x || !x.ok) throw new Error((x && x.errore) || "non salvato");
     D.stato = x.stato; D.lavorazione = x.lavorazione;
-    $("togli").disabled = false; $("elimina").disabled = false;
+    $("togli").disabled = false; $("elimina").disabled = false; $("ripristina").disabled = false;
     disegnaLavoro(x.stato, x.lavorazione);
   }).catch(function(){
     tutti.forEach(function(x){ x.disabled = false; });
@@ -291,6 +300,7 @@ function suggerimenti(d){
   try { var c = localStorage.getItem("chiLavora"); if (c === "Jessica" || c === "Alessandro") $("chiLavora").value = c; } catch (e) {}
   if (!R || !K) { mostraErrore("Questo indirizzo non è completo. Apri la scheda dal pulsante della mail o dal pannello."); return; }
   $("togli").addEventListener("click", function(){ segna("togli", $("togli")); });
+  $("ripristina").addEventListener("click", function(){ segna("togli", $("ripristina")); });
   $("salvaNota").addEventListener("click", function(){
     var b = this; b.disabled = true; $("notaEsito").textContent = "Salvo...";
     chiama({az: "nota", r: R, k: K, testo: $("notaOp").value}).then(function(x){
@@ -301,7 +311,7 @@ function suggerimenti(d){
   // Due tocchi per eliminare: il primo chiede conferma nello stesso pulsante.
   $("elimina").addEventListener("click", function(){
     if (this.dataset.pronto) segna("elimina", this);
-    else { this.dataset.pronto = "1"; this.textContent = "Confermi? Tocca ancora per eliminare la richiesta"; }
+    else { this.dataset.pronto = "1"; this.classList.add("pronto"); this.textContent = "Confermi? Tocca ancora per annullarla"; }
   });
   chiama({az: "scheda", r: R, k: K}).then(function(x){
     if (!x || !x.ok) { mostraErrore("Scheda non trovata. Il link potrebbe essere vecchio: aprila dal pannello."); return; }

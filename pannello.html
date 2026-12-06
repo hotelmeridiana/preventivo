@@ -17,8 +17,12 @@ body{background:var(--sabbia);color:var(--testo);font:16px/1.5 -apple-system,Bli
 .logo small{display:block;font-size:11px;color:var(--salvia);letter-spacing:.14em;margin-top:3px}
 .testa a,.agg{color:var(--salvia2);font:inherit;font-weight:600;text-decoration:none;border:1.5px solid var(--bordo);background:#fff;border-radius:12px;padding:10px 14px;white-space:nowrap;cursor:pointer}
 .azioni{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:4px 2px 0}
-.numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 4px}
-.num{background:#fff;border-radius:16px;padding:14px 12px;text-align:center;box-shadow:0 8px 26px rgba(107,123,102,.10)}
+.numeri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+.num{font:inherit;color:var(--testo);background:#fff;border:2px solid transparent;border-radius:16px;padding:14px 12px;text-align:center;box-shadow:0 8px 26px rgba(107,123,102,.10);cursor:pointer}
+.num:hover{border-color:var(--bordo)}
+.num[aria-selected="true"]{background:var(--salvia);border-color:var(--salvia);color:#fff}
+.num[aria-selected="true"] span{color:#fff}
+.num:focus-visible{outline:3px solid rgba(107,123,102,.45);outline-offset:2px}
 .num b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
 .num span{font-size:13px;color:var(--tenue)}
 .schede{display:flex;gap:8px;margin:16px 0 10px;flex-wrap:wrap}
@@ -85,15 +89,10 @@ table.op th:first-child,table.op td:first-child{text-align:left}
   <div id="errore" class="card nascosto" style="margin-top:10px"><div class="errore" id="erroreTesto"></div></div>
 
   <div id="pagina" class="nascosto">
-    <div class="numeri">
-      <div class="num"><b id="nAperte">0</b><span>da lavorare</span></div>
-      <div class="num"><b id="nFatte">0</b><span>fatte</span></div>
-      <div class="num"><b id="nClic">0</b><span>solo clic</span></div>
-    </div>
-    <div class="schede" role="tablist">
-      <button class="tab" role="tab" id="tAperte" aria-selected="true" type="button">Da lavorare</button>
-      <button class="tab" role="tab" id="tFatte" aria-selected="false" type="button">Fatte</button>
-      <button class="tab" role="tab" id="tClic" aria-selected="false" type="button">Solo clic</button>
+    <div class="numeri" role="tablist">
+      <button class="num" role="tab" id="tAperte" aria-selected="true" type="button"><b id="nAperte">0</b><span>da lavorare</span></button>
+      <button class="num" role="tab" id="tFatte" aria-selected="false" type="button"><b id="nFatte">0</b><span>fatte</span></button>
+      <button class="num" role="tab" id="tClic" aria-selected="false" type="button"><b id="nClic">0</b><span>solo clic</span></button>
     </div>
     <input id="cerca" type="search" placeholder="Cerca per nome o numero di preventivo" aria-label="Cerca per nome o numero di preventivo" autocomplete="off">
     <div class="legenda" id="legenda"><span class="l1">da fare (tocca quando è fatto)</span><span class="l2">da fare, in attesa da più di 24 ore</span><span class="l3">fatto</span></div>
