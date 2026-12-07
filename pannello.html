@@ -81,10 +81,10 @@ table.op th:first-child,table.op td:first-child{text-align:left}
 <div class="wrap">
   <div class="testa">
     <div class="logo">Meridiana<small>RINUNCE AI PREVENTIVI</small></div>
-    <a id="vaiStat" class="nascosto" href="#">Statistiche e operatori</a>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a id="vaiMenu" class="nascosto" href="app/">Menu</a><a id="vaiStat" class="nascosto" href="#">Statistiche e operatori</a></div>
   </div>
   <div class="azioni">
-    <label class="chi">Chi lavora <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select></label>
+    <label class="chi" id="chiBox">Chi lavora <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select></label>
     <button class="agg" id="aggiorna" type="button">Aggiorna</button>
   </div>
 
@@ -106,6 +106,9 @@ table.op th:first-child,table.op td:first-child{text-align:left}
 <script>
 var MOTORE = "https://script.google.com/macros/s/AKfycbwpf06WKj5uA_cGpVYQrpWY1qTzKflr8j6Uv9x-wndwry01Z4l0rOfj8HCXgkjdwSYe/exec";
 var K = new URLSearchParams(location.search).get("k") || "";
+// Con l'app interna (login) il pannello si apre senza chiave: entra con il gettone dell'utente.
+var T = ""; try { T = localStorage.getItem("mer_t") || ""; } catch (e) {}
+var IO = null, ORE_ROSSO = 24;
 var RIGHE = [], VISTA = "aperte";
 
 function $(id){ return document.getElementById(id); }
@@ -155,7 +158,7 @@ function disegna(){
     if (r.no) a.appendChild(el("div", "notaop", "Nota: " + r.no));
     if (r.k){
       var az = el("div", "azioni2");
-      var tardi = r.q && (Date.now() - new Date(r.q).getTime()) > 86400000;
+      var tardi = r.q && (Date.now() - new Date(r.q).getTime()) > ORE_ROSSO * 3600000;
       az.appendChild(r.st.reminder ? fatto("\u2713 Reminder") : rapido("Reminder", "reminder", r, tardi));
       if (!r.st.serveProposta) az.appendChild(neutro("Non serve"));
       else az.appendChild(r.st.esito ? fatto(r.st.esito === "inviata" ? "\u2713 Proposta" : "\u2713 Nessuna sol.") : rapido("Proposta", "inviata", r, tardi));
@@ -170,12 +173,13 @@ function fatto(t){ var b = el("button", "mini fatto", t); b.type = "button"; b.d
 function neutro(t){ var b = el("button", "mini vuoto2", t); b.type = "button"; b.disabled = true; return b; }
 // Pulsanti rapidi: giallo = da fare, rosso = da fare e in attesa da piu' di 24 ore. Un tocco lo segna come fatto (diventa verde).
 function rapido(testo, azione, r, tardi){
+  if (IO && !IO.lavora) return neutro(testo);   // chi puo' solo guardare non ha pulsanti
   var b = el("button", "mini " + (tardi ? "tardi" : "attesa"), "\u23F3 " + testo); b.type = "button";
   b.title = "Da fare: tocca quando è fatto";
   b.addEventListener("click", function(){
     b.disabled = true; b.textContent = "Salvo...";
     try { localStorage.setItem("chiLavora", $("chiLavora").value); } catch (e) {}
-    fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "lavora", r: r.r, k: r.k, azione: azione, chi: $("chiLavora").value}), credentials: "omit", redirect: "follow"})
+    fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "lavora", r: r.r, k: r.k, azione: azione, chi: $("chiLavora").value, t: (IO ? T : undefined)}), credentials: "omit", redirect: "follow"})
       .then(function(x){ return x.json(); })
       .then(function(x){ if (!x || !x.ok) throw new Error("no"); r.st = x.stato; r.lav = x.lavorazione; disegna(); })
       .catch(function(){ b.disabled = false; b.textContent = "Riprova"; });
@@ -185,12 +189,20 @@ function rapido(testo, azione, r, tardi){
 
 function carica(){
   $("aggiorna").disabled = true;
-  fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "pannello", k: K}), credentials: "omit", redirect: "follow"})
+  fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(K ? {az: "pannello", k: K} : {az: "pannello", t: T}), credentials: "omit", redirect: "follow"})
     .then(function(r){ return r.json(); })
     .then(function(x){
       $("aggiorna").disabled = false;
-      if (!x || !x.ok) { mostraErrore("Indirizzo non valido. Apri il pannello dal link della mail."); return; }
+      if (!x || !x.ok) {
+        if (!K) { location.replace("app/?s=rinunce"); return; }
+        mostraErrore("Indirizzo non valido. Apri il pannello dal link della mail."); return;
+      }
       RIGHE = x.righe || [];
+      if (x.oreRosso) { ORE_ROSSO = Number(x.oreRosso) || 24; document.querySelector("#legenda .l2").textContent = "da fare, in attesa da più di " + ORE_ROSSO + " ore"; }
+      if (x.io) {
+        IO = x.io; $("chiBox").classList.add("nascosto"); $("vaiMenu").classList.remove("nascosto");
+        var o = $("chiLavora"); if (![].some.call(o.options, function(op){ return op.text === IO.nome; })) o.appendChild(el("option", "", IO.nome)); o.value = IO.nome;
+      }
       if (x.stat) { $("vaiStat").href = x.stat; $("vaiStat").classList.remove("nascosto"); }
       $("agg").textContent = "Aggiornato alle " + new Date().toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"}) + ". ";
       $("attesa").classList.add("nascosto"); $("errore").classList.add("nascosto"); $("pagina").classList.remove("nascosto");
@@ -206,7 +218,7 @@ $("aggiorna").addEventListener("click", carica);
 $("cerca").addEventListener("input", disegna);
 // Tornando indietro dalla scheda l'elenco si ricarica da solo, così lo stato è quello vero.
 window.addEventListener("pageshow", function(e){ if (e.persisted) carica(); });
-if (!K) mostraErrore("Indirizzo non completo. Apri il pannello dal link della mail."); else carica();
+if (!K && !T) location.replace("app/?s=rinunce"); else carica();
 </script>
 </body>
 </html>

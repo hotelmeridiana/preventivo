@@ -117,7 +117,7 @@ select{min-height:46px;padding:8px 12px;border:1.5px solid var(--bordo);border-r
           <p class="piccolo" id="p2testo"></p>
           <div id="p2"></div>
         </div>
-        <div class="riga">
+        <div class="riga" id="chiBox">
           <label for="chiLavora" class="piccolo">Chi sta lavorando</label>
           <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select>
         </div>
@@ -151,10 +151,13 @@ var MOTORE = "https://script.google.com/macros/s/AKfycbwpf06WKj5uA_cGpVYQrpWY1qT
 var q = new URLSearchParams(location.search);
 var R = q.get("r") || "", K = q.get("k") || "";
 var D = null;
+// Con l'app interna (login) ogni chiamata porta il gettone: il motore sa chi lavora e cosa puo' fare.
+var T = ""; try { T = localStorage.getItem("mer_t") || ""; } catch (e) {}
 
 function $(id){ return document.getElementById(id); }
 function el(tag, cls, testo){ var e = document.createElement(tag); if (cls) e.className = cls; if (testo != null) e.textContent = testo; return e; }
 function chiama(corpo){
+  if (T) corpo.t = T;
   return fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(corpo), credentials: "omit", redirect: "follow"})
     .then(function(r){ return r.json(); });
 }
@@ -327,6 +330,12 @@ function suggerimenti(d){
     if (!x || !x.ok) { mostraErrore("Scheda non trovata. Il link potrebbe essere vecchio: aprila dal pannello."); return; }
     if (x.pannello) { $("vaiPannello").href = x.pannello; $("vaiPannello").classList.remove("nascosto"); }
     if (x.stat) { $("vaiStat").href = x.stat; $("vaiStat").classList.remove("nascosto"); }
+    if (x.io) {
+      $("chiBox").classList.add("nascosto");
+      var o = $("chiLavora"); if (![].some.call(o.options, function(op){ return op.text === x.io.nome; })) o.appendChild(el("option", "", x.io.nome)); o.value = x.io.nome;
+      if (!x.io.annulla) { $("elimina").style.display = "none"; $("ripristina").style.display = "none"; }
+      if (!x.io.lavora) { var st = el("style"); st.textContent = "#p1 button,#p2 button,#togli,#salvaNota{display:none!important}"; document.head.appendChild(st); $("notaOp").readOnly = true; }
+    }
     disegna(x.d);
   }).catch(function(){ mostraErrore("Non riesco a caricare la scheda. Controlla la connessione e ricarica la pagina."); });
 })();

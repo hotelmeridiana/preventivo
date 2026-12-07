@@ -79,7 +79,7 @@ header p{margin:0;color:var(--tenue);font-size:14px}
     <div class="card"><h2>Cosa è successo dopo</h2><div id="esiti"></div><p class="nota">Viene segnato da scheda e pannello (o dagli agenti) nella colonna "Lavorazione" del foglio.</p></div>
   </div>
   <div class="card"><h2>Da dove arriva la rinuncia</h2><div id="origine"></div><p class="nota">WhatsApp: dal messaggio che parte insieme al preventivo. Reminder dopo la visita: mail del giorno dopo che il cliente ha guardato l'offerta. Reminder prima della scadenza: mail del giorno prima che l'offerta scada. La provenienza viene registrata dal 06/12/2026.</p></div>
-  <div class="card"><h2>Operatori</h2><div id="operatori"></div><p class="nota">Conta il lavoro segnato da scheda o pannello nel periodo scelto. Il tempo di risposta va dalla risposta del cliente al primo segno dell'operatore ed è misurato dal 06/12/2026.</p></div>
+  <div class="card" id="cardOp"><h2>Operatori</h2><div id="operatori"></div><p class="nota">Conta il lavoro segnato da scheda o pannello nel periodo scelto. Il tempo di risposta va dalla risposta del cliente al primo segno dell'operatore ed è misurato dal 06/12/2026.</p></div>
   <div class="card"><h2>Per settimana di soggiorno del preventivo rifiutato</h2><div id="sett"></div><p class="nota">Settimana 1 = dal 22/05/2027. Ogni barra è divisa per motivo, con gli stessi colori della torta.</p></div>
   <div class="due">
     <div class="card"><h2>Budget indicato (motivo prezzo)</h2><div id="budget"></div></div>
@@ -240,13 +240,16 @@ function disegna(){
 ["dal", "al"].forEach(function(id){ $(id).addEventListener("change", function(){ [].forEach.call(document.querySelectorAll("#barra button"), function(b){ b.classList.remove("on"); }); disegna(); }); });
 
 var chiave = new URLSearchParams(location.search).get("k") || "";
-if (!chiave) { $("stato").textContent = "Manca la chiave nel link. Usa il link completo che hai salvato."; }
+// Con l'app interna (login) si entra senza chiave, con il gettone dell'utente.
+var T = ""; try { T = localStorage.getItem("mer_t") || ""; } catch (e) {}
+if (!chiave && !T) { location.replace("app/?s=rinunce"); }
 else {
-  fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({az: "stat", k: chiave}), credentials: "omit", redirect: "follow"})
+  fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(chiave ? {az: "stat", k: chiave} : {az: "stat", t: T}), credentials: "omit", redirect: "follow"})
     .then(function(r){ return r.json(); })
     .then(function(j){
-      if (!j || !j.ok) { $("stato").textContent = "Il link non è valido."; return; }
+      if (!j || !j.ok) { if (!chiave) { location.replace("app/?s=rinunce"); return; } $("stato").textContent = "Il link non è valido."; return; }
       righe = j.righe || []; eventi = j.operatori || [];
+      if (j.statop === false) $("cardOp").style.display = "none";
       if (j.pannello) { $("vaiPannello").href = j.pannello; $("vaiPannello").hidden = false; }
       $("stato").hidden = true; $("corpo").hidden = false;
       $("agg").textContent = "Dati aggiornati adesso (" + righe.length + " in tutto).";
