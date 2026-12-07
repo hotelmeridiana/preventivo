@@ -1,0 +1,39 @@
+{
+ "name": "Meridiana",
+ "short_name": "Meridiana",
+ "start_url": "./",
+ "id": "/preventivo/app/",
+ "scope": "/preventivo/",
+ "display": "standalone",
+ "background_color": "#f4eee5",
+ "theme_color": "#6b7b66",
+ "lang": "it",
+ "icons": [
+  {
+   "src": "icona-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icona-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icona-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Rinunce",
+   "url": "./?s=rinunce"
+  },
+  {
+   "name": "Impostazioni",
+   "url": "./?s=imp"
+  }
+ ]
+}
