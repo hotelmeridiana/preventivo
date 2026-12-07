@@ -81,7 +81,7 @@ table.op th:first-child,table.op td:first-child{text-align:left}
 <div class="wrap">
   <div class="testa">
     <div class="logo">Meridiana<small>RINUNCE AI PREVENTIVI</small></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><a id="vaiMenu" class="nascosto" href="app/">Menu</a><a id="vaiStat" class="nascosto" href="#">Statistiche e operatori</a></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><a id="vaiMenu" class="nascosto" href="/app/">Menu</a><a id="vaiStat" class="nascosto" href="#">Statistiche e operatori</a></div>
   </div>
   <div class="azioni">
     <label class="chi" id="chiBox">Chi lavora <select id="chiLavora"><option>Jessica</option><option>Alessandro</option></select></label>
@@ -194,7 +194,7 @@ function carica(){
     .then(function(x){
       $("aggiorna").disabled = false;
       if (!x || !x.ok) {
-        if (!K) { location.replace("app/?s=rinunce"); return; }
+        if (!K) { location.replace("/app/?s=rinunce"); return; }
         mostraErrore("Indirizzo non valido. Apri il pannello dal link della mail."); return;
       }
       RIGHE = x.righe || [];
@@ -218,7 +218,7 @@ $("aggiorna").addEventListener("click", carica);
 $("cerca").addEventListener("input", disegna);
 // Tornando indietro dalla scheda l'elenco si ricarica da solo, così lo stato è quello vero.
 window.addEventListener("pageshow", function(e){ if (e.persisted) carica(); });
-if (!K && !T) location.replace("app/?s=rinunce"); else carica();
+if (!K && !T) location.replace("/app/?s=rinunce"); else carica();
 </script>
 </body>
 </html>

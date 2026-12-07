@@ -242,12 +242,12 @@ function disegna(){
 var chiave = new URLSearchParams(location.search).get("k") || "";
 // Con l'app interna (login) si entra senza chiave, con il gettone dell'utente.
 var T = ""; try { T = localStorage.getItem("mer_t") || ""; } catch (e) {}
-if (!chiave && !T) { location.replace("app/?s=rinunce"); }
+if (!chiave && !T) { location.replace("/app/?s=rinunce"); }
 else {
   fetch(MOTORE, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(chiave ? {az: "stat", k: chiave} : {az: "stat", t: T}), credentials: "omit", redirect: "follow"})
     .then(function(r){ return r.json(); })
     .then(function(j){
-      if (!j || !j.ok) { if (!chiave) { location.replace("app/?s=rinunce"); return; } $("stato").textContent = "Il link non è valido."; return; }
+      if (!j || !j.ok) { if (!chiave) { location.replace("/app/?s=rinunce"); return; } $("stato").textContent = "Il link non è valido."; return; }
       righe = j.righe || []; eventi = j.operatori || [];
       if (j.statop === false) $("cardOp").style.display = "none";
       if (j.pannello) { $("vaiPannello").href = j.pannello; $("vaiPannello").hidden = false; }
