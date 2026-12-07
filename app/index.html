@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json" id="manifesto">
 <link rel="apple-touch-icon" href="icona-180.png">
 <link rel="icon" href="icona-192.png">
-<title>Meridiana</title>
+<title>Meridiana Hotel App</title>
 <style>
 :root{--bg:#f4eee5;--card:#fff;--ink:#3b3b3b;--tenue:#7b7468;--bordo:#e9dcc9;--salvia:#6b7b66;--salvia2:#5d7058;--verde:#9ec617;--corallo:#e95770;--ok:#2f7d3b;--okbg:#e8f4e4;--no:#b8344c;--nobg:#fdeff2;--avv:#8a5a00;--avvbg:#fbf1d9}
 *{box-sizing:border-box;min-width:0}
@@ -80,7 +80,7 @@ code{background:#f1eee8;border-radius:6px;padding:1px 6px;overflow-wrap:anywhere
 <body>
 <div class="wrap">
 <header class="testa">
-  <a class="logo" href="./" id="vaiMenu">Meridiana<small>APP INTERNA</small></a>
+  <a class="logo" href="./" id="vaiMenu">Meridiana<small>HOTEL APP</small></a>
   <div class="io nascosto" id="io"><span id="ioNome"></span><button class="btn" id="esci" type="button">Esci</button></div>
 </header>
 
@@ -217,7 +217,7 @@ let T = "", IO = null, U = [], IMP = null, SELU = null, SELG = null;
 if (SEZ_URL && SEZ.some(s => s.k === SEZ_URL)) {
   $("manifesto").href = "manifest-" + SEZ_URL + ".json";
   const nome = SEZ.find(s => s.k === SEZ_URL).t;
-  $("appTitolo").content = nome; document.title = nome + " - Meridiana";
+  $("appTitolo").content = nome; document.title = nome + " - Meridiana Hotel App";
 }
 
 try { T = localStorage.getItem("mer_t") || ""; } catch (e) {}
