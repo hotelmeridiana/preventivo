@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Preventivi non confermati, statistiche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>if (/[?&]in=app\b/.test(location.search)) document.documentElement.classList.add("inapp");</script>
 <style>
 :root{--verde:#9ec617;--salvia:#5d7058;--corallo:#e95770;--sabbia:#f4eee5;--bordo:#e9dcc9;--testo:#3b3b3b;--tenue:#6b6459}
 *{box-sizing:border-box}
@@ -52,6 +55,15 @@ header p{margin:0;color:var(--tenue);font-size:14px}
 .nota{font-size:13px;color:var(--tenue);margin:10px 0 0}
 #stato{font-size:15px;color:var(--tenue);margin:20px 0}
 @media (max-width:520px){.riga{grid-template-columns:110px 1fr 36px}}
+
+/* ===== grafica 2027 e apertura dentro l'app (07/12/2026) ===== */
+:root{--sabbia:#fbfaf7;--bordo:#e6e3dc;--testo:#22281f;--tenue:#5f665b;--salvia:#22281f;--salvia2:#4d5b47}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.005em}
+.card,.voce,.vuoto,.num,.box,.riquadro{box-shadow:none!important;border:1px solid var(--bordo);border-radius:20px}
+.logo{font-weight:600;color:#7ea212}
+html.inapp body{padding:4px 2px 30px;background:var(--sabbia)}
+html.inapp .testa,html.inapp .capo,html.inapp #chiBox,html.inapp .nav2{display:none!important}
+html.inapp .wrap{max-width:none}
 </style>
 </head>
 <body>
