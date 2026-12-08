@@ -8,7 +8,9 @@
 <title>Scheda rinuncia - Meridiana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>if (/[?&]in=app\b/.test(location.search)) document.documentElement.classList.add("inapp");</script>
+<script>if (/[?&]in=app\b/.test(location.search)) document.documentElement.classList.add("inapp");
+// Dall'08/12/2026 i link vecchi delle mail portano nell'app, dove si entra con il proprio utente.
+else { var rr = new URLSearchParams(location.search).get("r"); location.replace("/app/?s=rinunce" + (rr ? "&id=" + encodeURIComponent(rr) : "")); }</script>
 <style>
 :root{--verde:#9ec617;--salvia:#6b7b66;--salvia2:#5d7058;--corallo:#e95770;--corallo2:#d9445f;--sabbia:#f4eee5;--bordo:#e9dcc9;--testo:#3b3b3b;--tenue:#7b7468;--ok:#2f7d3b;--okbg:#e8f4e4;--no:#b8344c;--nobg:#fdeff2;--avv:#8a5a00;--avvbg:#fbf1d9}
 *{box-sizing:border-box}
