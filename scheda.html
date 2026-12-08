@@ -96,6 +96,24 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-s
 html.inapp body{padding:4px 2px 30px;background:var(--sabbia)}
 html.inapp .testa,html.inapp .capo,html.inapp #chiBox,html.inapp .nav2{display:none!important}
 html.inapp .wrap{max-width:none}
+/* barra unica come nell'app: Esci, Salva (la nota), Elimina */
+.barraU{display:none}
+html.inapp .barraU{display:flex;justify-content:flex-end;gap:6px;margin-top:18px;padding-top:14px;border-top:1px solid #e6e3dc}
+html.inapp #salvaNota,html.inapp #elimina{display:none!important}
+.bTasto.nascosto{display:none!important}
+.bTasto{width:58px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;font:inherit;padding:0}
+.bTasto span{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1.5px solid #e6e3dc;background:#fff;color:#4d5b47}
+.bTasto span svg{width:24px;height:24px}
+.bTasto small{font-size:12px;font-weight:600;color:#5f665b}
+.bSalva span{background:#9ec617;border-color:#9ec617;color:#22281f}
+.bSalva:disabled{cursor:default}.bSalva:disabled span{background:#eef2e2;border-color:#e2e8cf;color:#a9b496}.bSalva:disabled small{color:#b4b9ae}
+.bElimina span{color:#b8344c;border-color:#f1b5c1;background:#fdeff2}
+.bElimina.pronto span{background:#b8344c;color:#fff}
+.giraB{display:none;width:22px;height:22px;border-radius:50%;border:3px solid rgba(34,40,31,.25);border-top-color:#22281f;animation:giraB .8s linear infinite}
+@keyframes giraB{to{transform:rotate(360deg)}}
+.salvando svg{display:none}.salvando .giraB{display:block}
+.bSalva .sv{display:none}.bSalva.salvando small{display:none}.bSalva.salvando .sv{display:block}
+.bSalva.salvando span{background:#9ec617!important}
 
 /* ===== stile app (07/12/2026 sera): bottoni, riquadri e testi come nell'app ===== */
 body{background:var(--sabbia);color:var(--testo);font-size:15px}
@@ -161,6 +179,11 @@ html.inapp .wrap{padding-top:0;max-width:980px;margin:0 auto}
           <button class="btn" id="togli" type="button">Ho sbagliato, reimposta la scheda</button>
         </div>
         <p class="piccolo" id="lav" style="margin:12px 0 0"></p>
+        <div class="barraU" id="barraU">
+          <button type="button" class="bTasto bEsci" id="bEsci"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span><small>Esci</small></button>
+          <button type="button" class="bTasto bSalva" id="bSalva" disabled><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><i class="giraB"></i></span><small>Salva</small><small class="sv">Salvo...</small></button>
+          <button type="button" class="bTasto bElimina" id="bElimina"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><small>Elimina</small></button>
+        </div>
       </div>
     </div>
 
@@ -270,6 +293,7 @@ function disegnaLavoro(st, lav){
   var segni = (lav || "").split("; ").filter(function(x){ return /, scheda\)$/.test(x) && x.indexOf("richiesta eliminata") !== 0; });
   $("togli").classList.toggle("nascosto", !!st.eliminata || !segni.length);
   $("ripristina").classList.toggle("nascosto", !st.eliminata);
+  $("bElimina").classList.toggle("nascosto", !!st.eliminata || $("elimina").style.display === "none");
   $("elimina").classList.toggle("nascosto", !!st.eliminata); $("elimina").textContent = "Annulla questa richiesta"; $("elimina").classList.remove("pronto"); $("elimina").dataset.pronto = "";
   $("eliminata").classList.toggle("nascosto", !st.eliminata);
 }
@@ -349,6 +373,23 @@ function suggerimenti(d){
       $("notaOp").value = x.nota; $("notaEsito").textContent = "Nota salvata."; b.disabled = false;
     }).catch(function(){ $("notaEsito").textContent = "Non salvata, riprova."; b.disabled = false; });
   });
+  // Barra unica (dentro l'app): Salva = la nota, Elimina = annulla la richiesta (chiede conferma), Esci = torna all'elenco.
+  $("notaOp").addEventListener("input", function(){ $("bSalva").disabled = false; });
+  $("bSalva").addEventListener("click", function(){
+    var b = this; b.classList.add("salvando"); b.disabled = true;
+    chiama({az: "nota", r: R, k: K, testo: $("notaOp").value}).then(function(x){
+      if (!x || !x.ok) throw new Error("no");
+      $("notaOp").value = x.nota; $("notaEsito").textContent = "Nota salvata."; b.classList.remove("salvando");
+    }).catch(function(){ $("notaEsito").textContent = "Non salvata, riprova."; b.classList.remove("salvando"); b.disabled = false; });
+  });
+  $("bElimina").addEventListener("click", function(){
+    if (!confirm("Eliminare questa richiesta? Non compare piu' nell'elenco e nelle statistiche (si puo' ripristinare).")) return;
+    $("elimina").dataset.pronto = "1"; $("elimina").click();
+  });
+  $("bEsci").addEventListener("click", function(){
+    if (!$("bSalva").disabled && !confirm("Hai cambiato la nota senza salvarla. Uscire lo stesso?")) return;
+    try { window.parent.postMessage({meridiana: "esci"}, "*"); } catch (e) {}
+  });
   // Due tocchi per eliminare: il primo chiede conferma nello stesso pulsante.
   $("elimina").addEventListener("click", function(){
     if (this.dataset.pronto) segna("elimina", this);
@@ -361,7 +402,7 @@ function suggerimenti(d){
     if (x.io) {
       $("chiBox").classList.add("nascosto");
       var o = $("chiLavora"); if (![].some.call(o.options, function(op){ return op.text === x.io.nome; })) o.appendChild(el("option", "", x.io.nome)); o.value = x.io.nome;
-      if (!x.io.annulla) { $("elimina").style.display = "none"; $("ripristina").style.display = "none"; }
+      if (!x.io.annulla) { $("elimina").style.display = "none"; $("ripristina").style.display = "none"; $("bElimina").classList.add("nascosto"); }
       if (!x.io.lavora) { var st = el("style"); st.textContent = "#p1 button,#p2 button,#togli,#salvaNota{display:none!important}"; document.head.appendChild(st); $("notaOp").readOnly = true; }
     }
     disegna(x.d);
